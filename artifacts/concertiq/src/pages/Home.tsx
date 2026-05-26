@@ -75,6 +75,22 @@ export default function Home() {
               </Button>
             </div>
 
+            <div className="max-w-xl mx-auto">
+              <p className="text-xs text-muted-foreground font-mono uppercase tracking-widest mb-3">Try an artist</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {["Taylor Swift", "Billie Eilish", "The Weeknd", "Kendrick Lamar", "Coldplay", "Arctic Monkeys", "Olivia Rodrigo", "Harry Styles", "Bad Bunny", "Radiohead"].map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setArtist(name)}
+                    className="px-3 py-1.5 rounded-full text-sm font-sans bg-card/60 border border-white/10 text-muted-foreground hover:text-white hover:border-primary/50 hover:bg-primary/10 transition-all duration-150"
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="pt-12">
               <p className="text-xs text-muted-foreground font-mono uppercase tracking-widest mb-4">Powered by Musicathon Intelligence</p>
               <div className="flex flex-wrap justify-center gap-3 opacity-60 hover:opacity-100 transition-opacity">
