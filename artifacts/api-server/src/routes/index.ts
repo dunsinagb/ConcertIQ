@@ -1,8 +1,18 @@
 import { Router, type IRouter } from "express";
-import healthRouter from "./health";
+import healthRouter from "./health.js";
+import sessionRouter from "./session.js";
+import searchRouter from "./search.js";
+import lyricsRouter from "./lyrics.js";
+import briefingRouter from "./briefing.js";
+import stemsRouter from "./stems.js";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(sessionRouter);
+router.use(searchRouter);
+router.use(lyricsRouter);
+router.use(briefingRouter);
+router.use(stemsRouter);
 
 export default router;

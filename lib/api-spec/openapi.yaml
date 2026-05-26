@@ -1,15 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ConcertIQ API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: session
+    description: Session management
+  - name: search
+    description: Artist search and setlist prediction
+  - name: lyrics
+    description: Synced lyrics
+  - name: briefing
+    description: Audio briefings
+  - name: stems
+    description: Vocal stem separation
 paths:
   /healthz:
     get:
@@ -24,6 +33,132 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /session:
+    get:
+      operationId: getSession
+      tags: [session]
+      summary: Get or create session
+      parameters:
+        - name: X-Session-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /search:
+    post:
+      operationId: searchArtist
+      tags: [search]
+      summary: Search artist and predict setlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchInput"
+      responses:
+        "200":
+          description: Search results with predicted setlist and mood arc
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /lyrics/{trackId}:
+    get:
+      operationId: getLyrics
+      tags: [lyrics]
+      summary: Get synced lyrics for a track
+      parameters:
+        - name: trackId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Synced lyric lines
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LyricsResult"
+        "500":
+          description: Lyrics unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /briefing:
+    post:
+      operationId: generateBriefing
+      tags: [briefing]
+      summary: Generate AI audio briefing for a song
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BriefingInput"
+      responses:
+        "200":
+          description: Audio briefing script
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BriefingResult"
+        "500":
+          description: Briefing unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /stems:
+    post:
+      operationId: getStem
+      tags: [stems]
+      summary: Get vocal stem URL for a track
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StemInput"
+      responses:
+        "200":
+          description: Stem result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StemResult"
+        "500":
+          description: Stem unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +169,182 @@ components:
       required:
         - status
 
+    Session:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        searchCount:
+          type: integer
+      required:
+        - sessionId
+        - searchCount
+
+    SearchInput:
+      type: object
+      required:
+        - artist
+      properties:
+        artist:
+          type: string
+          minLength: 1
+
+    SetlistSong:
+      type: object
+      required:
+        - trackId
+        - title
+        - energy
+        - mood
+      properties:
+        trackId:
+          type: string
+        title:
+          type: string
+        probability:
+          type: ["integer", "null"]
+        energy:
+          type: integer
+        mood:
+          type: string
+        streams:
+          type: string
+        durationMs:
+          type: ["integer", "null"]
+        spotifyId:
+          type: ["string", "null"]
+
+    MoodPoint:
+      type: object
+      required:
+        - position
+        - energy
+        - label
+      properties:
+        position:
+          type: integer
+        energy:
+          type: integer
+        label:
+          type: string
+        mood:
+          type: string
+
+    ArtistInfo:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        genre:
+          type: ["string", "null"]
+        image:
+          type: ["string", "null"]
+        nextShow:
+          $ref: "#/components/schemas/ShowInfo"
+
+    ShowInfo:
+      type: object
+      properties:
+        date:
+          type: ["string", "null"]
+        venue:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+
+    SearchResult:
+      type: object
+      required:
+        - artist
+        - setlist
+        - moodArc
+        - sources
+      properties:
+        artist:
+          $ref: "#/components/schemas/ArtistInfo"
+        setlist:
+          type: array
+          items:
+            $ref: "#/components/schemas/SetlistSong"
+        moodArc:
+          type: array
+          items:
+            $ref: "#/components/schemas/MoodPoint"
+        sources:
+          type: array
+          items:
+            type: string
+
+    LyricLine:
+      type: object
+      required:
+        - milliseconds
+        - text
+      properties:
+        milliseconds:
+          type: integer
+        text:
+          type: string
+
+    LyricsResult:
+      type: object
+      required:
+        - lines
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/LyricLine"
+
+    BriefingInput:
+      type: object
+      required:
+        - songTitle
+        - artist
+        - mood
+        - energy
+      properties:
+        songTitle:
+          type: string
+        artist:
+          type: string
+        mood:
+          type: string
+        energy:
+          type: integer
+        nextSong:
+          type: ["string", "null"]
+
+    BriefingResult:
+      type: object
+      required:
+        - script
+      properties:
+        script:
+          type: string
+        audioAvailable:
+          type: boolean
+
+    StemInput:
+      type: object
+      required:
+        - trackPreviewUrl
+      properties:
+        trackPreviewUrl:
+          type: string
+
+    StemResult:
+      type: object
+      properties:
+        vocalUrl:
+          type: ["string", "null"]
+
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

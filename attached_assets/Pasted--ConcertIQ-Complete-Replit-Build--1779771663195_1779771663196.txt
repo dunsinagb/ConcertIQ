@@ -1,0 +1,938 @@
+# ============================================================
+
+# ConcertIQ — Complete Replit Build Prompt (Rules-Compliant)
+
+# Musixmatch Musicathon · June 15–21, 2026
+
+# Paste this entire prompt into Replit AI to build the app.
+
+# ============================================================
+
+-----
+
+## YOUR MISSION
+
+Build **ConcertIQ** — a full-stack web app that helps concert-goers prepare for live shows. Given an artist name, the app predicts their setlist, displays synced lyrics for each song in real-time, maps the emotional energy arc of the show, plays an AI-narrated audio briefing per song, and allows vocal stem practice.
+
+**Read every section before writing any code. Then build everything end-to-end.**
+
+-----
+
+## ⚠️ CRITICAL COMPLIANCE RULES — READ FIRST
+
+This app is built for a hackathon with strict content rules. Violating these will disqualify the entry.
+
+### Rule 1: No Commercial Features
+
+There is NO payment system, NO Stripe, NO paywalls, NO credit gates, NO pricing UI of any kind. The app is a free demonstration tool only. Do not build any monetization whatsoever.
+
+### Rule 2: No Caching or Storing API Content
+
+Musixmatch lyrics, metadata, audio analysis data, and any other content returned by partner APIs must NEVER be written to Replit DB or any persistent storage. All API content is displayed in real-time only — fetched live, rendered, and discarded.
+
+### What Replit DB IS used for (session metadata only):
+
+```
+✅ Store: session IDs, artist names searched, search timestamps, UI preferences
+❌ Never store: lyrics text, mood scores, energy values, setlist songs, stream data, API responses
+```
+
+### Rule 3: No Lyric Reproduction in Audio
+
+The ElevenLabs audio briefing must NOT quote or reproduce lyrics. It may reference song titles, artist name, mood characterization, and crowd context only.
+
+-----
+
+## TECH STACK
+
+```
+Frontend:  React 18 + Vite  →  /client
+Backend:   Node.js + Express →  /server
+Database:  Replit DB (@replit/database) — session metadata only
+Hosting:   Replit (single deployment, Express serves built React app)
+```
+
+-----
+
+## PROJECT FILE STRUCTURE
+
+```
+/
+├── client/
+│   ├── index.html
+│   └── src/
+│       ├── main.jsx
+│       ├── App.jsx                  # React Router v6, global session state
+│       ├── pages/
+│       │   ├── Home.jsx             # Hero + search bar
+│       │   ├── Results.jsx          # Setlist tabs, mood arc, partner view
+│       │   ├── SongPrep.jsx         # Synced lyrics + briefing + stem
+│       │   └── CheatSheet.jsx       # Printable pre-show summary
+│       ├── components/
+│       │   ├── SearchBar.jsx        # Artist input + submit
+│       │   ├── SetlistCard.jsx      # One song row with energy + mood
+│       │   ├── MoodArcChart.jsx     # Recharts area chart for show energy
+│       │   ├── LyricStage.jsx       # Synced lyric display, line by line
+│       │   ├── AudioBriefing.jsx    # ElevenLabs audio player component
+│       │   ├── StemPlayer.jsx       # LALAL vocal stem waveform + player
+│       │   ├── PartnerBadge.jsx     # Coloured API source tag
+│       │   └── LoadingSequence.jsx  # Animated per-API loading steps
+│       └── hooks/
+│           └── useSession.js        # Session ID from localStorage
+├── server/
+│   ├── index.js                     # Express app entry point
+│   ├── routes/
+│   │   ├── search.js                # POST /api/search — orchestrates all APIs
+│   │   ├── lyrics.js                # GET /api/lyrics/:trackId — full synced lyrics
+│   │   ├── briefing.js              # POST /api/briefing — ElevenLabs TTS
+│   │   ├── stems.js                 # POST /api/stems — LALAL.AI vocal separation
+│   │   └── session.js               # GET /api/session — create/get session record
+│   ├── services/
+│   │   ├── musixmatch.js
+│   │   ├── jambase.js
+│   │   ├── cyanite.js
+│   │   ├── songstats.js
+│   │   ├── elevenlabs.js
+│   │   └── lalal.js
+│   └── db/
+│       └── session.js               # Replit DB — session metadata only
+├── .env
+└── package.json
+```
+
+-----
+
+## ENVIRONMENT VARIABLES
+
+Add every key below to Replit’s Secrets panel AND to `.env`:
+
+```env
+# Musixmatch Pro (required — hackathon key)
+MUSIXMATCH_API_KEY=
+
+# JamBase
+JAMBASE_API_KEY=
+
+# Cyanite (GraphQL)
+CYANITE_API_KEY=
+
+# Songstats
+SONGSTATS_API_KEY=
+
+# ElevenLabs
+ELEVENLABS_API_KEY=
+ELEVENLABS_VOICE_ID=21m00Tcm4TlvDq8ikWAM
+
+# LALAL.AI
+LALAL_API_KEY=
+
+# App config
+PORT=3001
+NODE_ENV=production
+```
+
+-----
+
+## REPLIT DB — SESSION SCHEMA ONLY
+
+Install: `npm install @replit/database`
+
+```js
+// /server/db/session.js
+const Database = require("@replit/database");
+const db = new Database();
+
+// KEY: session:{sessionId}
+// VALUE: { sessionId, createdAt, searchCount, lastArtistSearched, lastSearchAt }
+// IMPORTANT: No API content ever touches the DB.
+
+async function getOrCreate(sessionId) {
+  const key = `session:${sessionId}`;
+  try {
+    const existing = await db.get(key);
+    if (existing) return existing;
+  } catch (_) {}
+  const record = {
+    sessionId,
+    createdAt: new Date().toISOString(),
+    searchCount: 0,
+    lastArtistSearched: null,
+    lastSearchAt: null,
+  };
+  await db.set(key, record);
+  return record;
+}
+
+async function recordSearch(sessionId, artistName) {
+  // Only stores artist name (not any API response data)
+  const key = `session:${sessionId}`;
+  try {
+    const record = await db.get(key) || await getOrCreate(sessionId);
+    await db.set(key, {
+      ...record,
+      searchCount: (record.searchCount || 0) + 1,
+      lastArtistSearched: artistName,
+      lastSearchAt: new Date().toISOString(),
+    });
+  } catch (e) {
+    console.error("DB write failed:", e.message);
+    // Non-fatal — app continues
+  }
+}
+
+module.exports = { getOrCreate, recordSearch };
+```
+
+-----
+
+## BACKEND — EXPRESS SERVER
+
+### `/server/index.js`
+
+```js
+const express = require("express");
+const cors = require("cors");
+const path = require("path");
+require("dotenv").config();
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// API routes
+app.use("/api/session", require("./routes/session"));
+app.use("/api/search",  require("./routes/search"));
+app.use("/api/lyrics",  require("./routes/lyrics"));
+app.use("/api/briefing",require("./routes/briefing"));
+app.use("/api/stems",   require("./routes/stems"));
+
+// Serve React build in production
+app.use(express.static(path.join(__dirname, "../client/dist")));
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "../client/dist/index.html"));
+});
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => console.log(`ConcertIQ running on port ${PORT}`));
+```
+
+-----
+
+## BACKEND ROUTES
+
+### `GET /api/session`
+
+Creates or retrieves the user’s session record from Replit DB.
+Send the `X-Session-ID` header from the frontend.
+
+```js
+// routes/session.js
+const { getOrCreate } = require("../db/session");
+
+router.get("/", async (req, res) => {
+  const sessionId = req.headers["x-session-id"] || "anon";
+  const session = await getOrCreate(sessionId);
+  res.json({ sessionId: session.sessionId, searchCount: session.searchCount });
+});
+```
+
+-----
+
+### `POST /api/search`
+
+Main orchestration endpoint. Calls all partner APIs in parallel where possible.
+**Does NOT persist any API response data.**
+
+**Request body:** `{ "artist": "Billie Eilish" }`
+
+**Logic:**
+
+```
+1. Validate artist string
+2. Call recordSearch(sessionId, artist) — stores artist name only
+3. In parallel:
+   a. JamBase: searchArtist → getUpcomingShows + getRecentSetlists
+   b. Musixmatch: getArtistTopTracks (by artist name)
+4. Build predicted setlist: cross-reference JamBase setlist history
+   with Musixmatch track data → compute probability scores
+5. For each predicted song (up to 8):
+   a. Cyanite: analyzeTrack → energy, mood, valence
+   b. Songstats: getTrackStats → stream count
+6. Compute moodArc array from Cyanite data (ordered by setlist position)
+7. Return unified response — NO caching, NO DB write of this data
+```
+
+**Response shape:**
+
+```json
+{
+  "artist": {
+    "name": "Billie Eilish",
+    "genre": "Alt Pop",
+    "image": "url_string",
+    "nextShow": {
+      "date": "Jul 12, 2026",
+      "venue": "Madison Square Garden",
+      "city": "New York, NY"
+    }
+  },
+  "setlist": [
+    {
+      "trackId": 123456,
+      "title": "bad guy",
+      "probability": 99,
+      "energy": 92,
+      "mood": "Defiant",
+      "streams": "3.4B",
+      "durationMs": 193000
+    }
+  ],
+  "moodArc": [
+    { "position": 1, "energy": 88, "label": "Bury a Friend" },
+    { "position": 2, "energy": 92, "label": "bad guy" }
+  ],
+  "sources": ["musixmatch", "jambase", "cyanite", "songstats"]
+}
+```
+
+-----
+
+### `GET /api/lyrics/:trackId`
+
+Fetches full synced lyrics for one track from Musixmatch.
+Called only when a user opens a specific song — not pre-fetched.
+
+```js
+// routes/lyrics.js
+const { getSyncedLyrics } = require("../services/musixmatch");
+
+router.get("/:trackId", async (req, res) => {
+  try {
+    const lines = await getSyncedLyrics(req.params.trackId);
+    // Returns array, never stored
+    res.json({ lines }); 
+  } catch (e) {
+    res.status(500).json({ error: "Lyrics unavailable", lines: [] });
+  }
+});
+
+// Response: { lines: [{ milliseconds: 1200, text: "I'm the bad guy" }, ...] }
+```
+
+-----
+
+### `POST /api/briefing`
+
+Generates a spoken audio briefing via ElevenLabs TTS.
+**Does NOT include lyric text. References song title and context only.**
+
+```js
+// routes/briefing.js
+const { generateSpeech, buildBriefingScript } = require("../services/elevenlabs");
+
+router.post("/", async (req, res) => {
+  const { songTitle, artist, mood, energy, nextSong } = req.body;
+  const script = buildBriefingScript({ songTitle, artist, mood, energy, nextSong });
+  try {
+    const audioBuffer = await generateSpeech(script);
+    res.set("Content-Type", "audio/mpeg");
+    res.send(audioBuffer);
+  } catch (e) {
+    res.status(500).json({ error: "Briefing unavailable" });
+  }
+});
+```
+
+**Briefing script template (NO lyrics):**
+
+```js
+function buildBriefingScript({ songTitle, artist, mood, energy, nextSong }) {
+  const intensity = energy > 85 ? "massive crowd moment — know every word"
+    : energy > 60 ? "strong mid-show track — energy stays high"
+    : "intimate emotional moment — this is what people remember";
+
+  return `Up next: ${songTitle} by ${artist}. 
+This is a ${mood.toLowerCase()} track and a ${intensity}. 
+${energy > 80 ? "The crowd will be loudest here — be ready." : "Take it in — this is the emotional centre of the show."}
+${nextSong ? `After this, expect ${nextSong}.` : "You're in the home stretch."}`;
+}
+```
+
+-----
+
+### `POST /api/stems`
+
+Proxies a vocal stem request to LALAL.AI.
+
+```js
+// routes/stems.js
+router.post("/", async (req, res) => {
+  const { trackPreviewUrl } = req.body; // Preview URL from Musixmatch/Spotify
+  try {
+    const { vocalUrl } = await require("../services/lalal").getStemUrl(trackPreviewUrl);
+    res.json({ vocalUrl });
+  } catch (e) {
+    res.status(500).json({ error: "Stem unavailable", vocalUrl: null });
+  }
+});
+```
+
+-----
+
+## API SERVICE IMPLEMENTATIONS
+
+### `/server/services/musixmatch.js`
+
+```js
+const BASE = "https://api.musixmatch.com/ws/1.1";
+const KEY  = process.env.MUSIXMATCH_API_KEY;
+
+async function searchTrack(artist, title) {
+  const url = `${BASE}/track.search?q_artist=${encodeURIComponent(artist)}&q_track=${encodeURIComponent(title)}&page_size=1&s_track_rating=desc&apikey=${KEY}`;
+  const res  = await fetch(url);
+  const data = await res.json();
+  return data?.message?.body?.track_list?.[0]?.track || null;
+}
+
+async function getArtistTopTracks(artistName, limit = 10) {
+  const url = `${BASE}/track.search?q_artist=${encodeURIComponent(artistName)}&page_size=${limit}&s_track_rating=desc&apikey=${KEY}`;
+  const res  = await fetch(url);
+  const data = await res.json();
+  return data?.message?.body?.track_list?.map(t => t.track) || [];
+}
+
+async function getSyncedLyrics(trackId) {
+  // subtitle endpoint returns timestamped lyrics
+  const url = `${BASE}/track.subtitle.get?track_id=${trackId}&subtitle_format=lrc&apikey=${KEY}`;
+  const res  = await fetch(url);
+  const data = await res.json();
+  const raw  = data?.message?.body?.subtitle?.subtitle_body;
+  if (!raw) return [];
+  // Parse LRC format: [mm:ss.xx] text
+  return raw.split("\n").map(line => {
+    const match = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
+    if (!match) return null;
+    const ms = (parseInt(match[1]) * 60 + parseFloat(match[2])) * 1000;
+    return { milliseconds: Math.round(ms), text: match[3].trim() };
+  }).filter(Boolean);
+}
+
+async function getTrackSnippet(trackId) {
+  const url = `${BASE}/track.snippet.get?track_id=${trackId}&apikey=${KEY}`;
+  const res  = await fetch(url);
+  const data = await res.json();
+  return data?.message?.body?.snippet?.snippet_body || "";
+}
+
+module.exports = { searchTrack, getArtistTopTracks, getSyncedLyrics, getTrackSnippet };
+```
+
+-----
+
+### `/server/services/jambase.js`
+
+```js
+const BASE = "https://www.jambase.com/jb-api/v1";
+const KEY  = process.env.JAMBASE_API_KEY;
+
+async function searchArtist(name) {
+  const res  = await fetch(`${BASE}/artists?artistName=${encodeURIComponent(name)}&apikey=${KEY}`);
+  const data = await res.json();
+  return data?.artists?.[0] || null;
+}
+
+async function getUpcomingShows(artistId) {
+  const res  = await fetch(`${BASE}/events?artistId=${artistId}&eventType=concert&isCanceled=false&apikey=${KEY}`);
+  const data = await res.json();
+  return data?.events?.slice(0, 5).map(e => ({
+    date:  e.startDate,
+    venue: e.location?.name,
+    city:  e.location?.address?.addressLocality,
+  })) || [];
+}
+
+async function getRecentSetlists(artistId, limit = 15) {
+  // JamBase setlists endpoint — returns array of song title arrays
+  const res  = await fetch(`${BASE}/setlists?artistId=${artistId}&limit=${limit}&apikey=${KEY}`);
+  const data = await res.json();
+  return data?.setlists?.map(s => s.sets?.flatMap(set => set.songs?.map(sg => sg.name) || []) || []) || [];
+}
+
+function predictSetlist(recentSetlists, topTracks, maxSongs = 8) {
+  // Frequency count across all recent shows
+  const freq = {};
+  recentSetlists.forEach(setlist => {
+    setlist.forEach(song => { freq[song] = (freq[song] || 0) + 1; });
+  });
+  const total = recentSetlists.length || 1;
+  // Build predicted list sorted by frequency
+  const predicted = Object.entries(freq)
+    .map(([title, count]) => ({ title, probability: Math.round((count / total) * 100) }))
+    .sort((a, b) => b.probability - a.probability)
+    .slice(0, maxSongs);
+  // Fill any gaps with top Musixmatch tracks not already in list
+  const predictedTitles = new Set(predicted.map(p => p.title.toLowerCase()));
+  topTracks.forEach(t => {
+    if (predicted.length >= maxSongs) return;
+    if (!predictedTitles.has(t.track_name?.toLowerCase())) {
+      predicted.push({ title: t.track_name, probability: 45 });
+    }
+  });
+  return predicted;
+}
+
+module.exports = { searchArtist, getUpcomingShows, getRecentSetlists, predictSetlist };
+```
+
+-----
+
+### `/server/services/cyanite.js`
+
+```js
+const ENDPOINT = "https://api.cyanite.app/graphql";
+const TOKEN    = process.env.CYANITE_API_KEY;
+
+async function analyzeTrack(spotifyTrackId) {
+  const query = `
+    query TrackAnalysis($id: ID!) {
+      spotifyTrack(id: $id) {
+        ... on SpotifyTrack {
+          audioAnalysisV6 {
+            ... on AudioAnalysisV6Finished {
+              result {
+                genreTags
+                moodTags
+                energyLevel
+                valenceLevel
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+  const res  = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${TOKEN}` },
+    body: JSON.stringify({ query, variables: { id: spotifyTrackId } }),
+  });
+  const data = await res.json();
+  const result = data?.data?.spotifyTrack?.audioAnalysisV6?.result;
+  if (!result) return { energy: 65, mood: "Neutral", valence: 50 };
+  return {
+    energy:  mapLevel(result.energyLevel),
+    valence: mapLevel(result.valenceLevel),
+    mood:    pickMood(result.moodTags),
+    genre:   result.genreTags?.[0] || "Pop",
+  };
+}
+
+function mapLevel(level) {
+  const map = { LOW: 25, MEDIUM: 55, HIGH: 80, VERY_HIGH: 95 };
+  return map[level] || 60;
+}
+
+function pickMood(tags) {
+  const priority = ["Euphoric","Energetic","Defiant","Melancholic","Dreamy","Dark","Haunting","Uplifting"];
+  return priority.find(m => tags?.some(t => t.toLowerCase().includes(m.toLowerCase()))) || "Expressive";
+}
+
+module.exports = { analyzeTrack };
+```
+
+-----
+
+### `/server/services/songstats.js`
+
+```js
+const BASE = "https://api.songstats.com/enterprise/v1";
+const KEY  = process.env.SONGSTATS_API_KEY;
+
+async function getTrackStats(isrc) {
+  const res  = await fetch(`${BASE}/tracks/stats?isrc=${isrc}`, {
+    headers: { "apikey": KEY }
+  });
+  const data = await res.json();
+  const streams = data?.data?.spotify?.streams_total || 0;
+  return { streams: formatStreams(streams) };
+}
+
+async function getArtistStats(spotifyArtistId) {
+  const res  = await fetch(`${BASE}/artists/stats?spotify_artist_id=${spotifyArtistId}`, {
+    headers: { "apikey": KEY }
+  });
+  const data = await res.json();
+  return {
+    monthlyListeners: formatStreams(data?.data?.spotify?.monthly_listeners || 0),
+  };
+}
+
+function formatStreams(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(1) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return String(n);
+}
+
+module.exports = { getTrackStats, getArtistStats };
+```
+
+-----
+
+### `/server/services/elevenlabs.js`
+
+```js
+const BASE     = "https://api.elevenlabs.io/v1";
+const API_KEY  = process.env.ELEVENLABS_API_KEY;
+const VOICE_ID = process.env.ELEVENLABS_VOICE_ID;
+
+async function generateSpeech(text) {
+  const res = await fetch(`${BASE}/text-to-speech/${VOICE_ID}`, {
+    method: "POST",
+    headers: {
+      "xi-api-key": API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      text,
+      model_id: "eleven_multilingual_v2",
+      voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.3 },
+    }),
+  });
+  if (!res.ok) throw new Error(`ElevenLabs error: ${res.status}`);
+  const arrayBuffer = await res.arrayBuffer();
+  return Buffer.from(arrayBuffer);
+}
+
+// Script uses NO lyric text — title, mood, context only
+function buildBriefingScript({ songTitle, artist, mood, energy, nextSong }) {
+  const intensity =
+    energy > 85 ? "one of the biggest crowd moments tonight — every word counts" :
+    energy > 60 ? "a high-energy anchor in the middle of the show" :
+    "an intimate moment where the whole crowd breathes together";
+
+  const tip =
+    energy > 80 ? "Hands up early — the drop hits fast." :
+    energy > 50 ? "Sing loud — the artist feeds off this section." :
+    "Phone lights out for this one. Just feel it.";
+
+  return `Next up: ${songTitle}. This ${mood.toLowerCase()} track is ${intensity}. ${tip}${nextSong ? ` After this, they go straight into ${nextSong}.` : ""}`;
+}
+
+module.exports = { generateSpeech, buildBriefingScript };
+```
+
+-----
+
+### `/server/services/lalal.js`
+
+```js
+const BASE = "https://www.lalal.ai/api";
+const KEY  = process.env.LALAL_API_KEY;
+
+async function getStemUrl(audioUrl) {
+  // Step 1: upload file reference
+  const uploadRes = await fetch(`${BASE}/upload/`, {
+    method: "POST",
+    headers: { "Authorization": `license ${KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ url: audioUrl }),
+  });
+  const { id } = await uploadRes.json();
+
+  // Step 2: request vocal separation
+  await fetch(`${BASE}/preview/`, {
+    method: "POST",
+    headers: { "Authorization": `license ${KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ id, stem: "vocals" }),
+  });
+
+  // Step 3: poll for result (max 20s)
+  for (let i = 0; i < 10; i++) {
+    await new Promise(r => setTimeout(r, 2000));
+    const checkRes = await fetch(`${BASE}/check/?id=${id}`, {
+      headers: { "Authorization": `license ${KEY}` }
+    });
+    const result = await checkRes.json();
+    const task   = result?.task;
+    if (task?.state === "success") return { vocalUrl: task.stem?.vocals?.preview };
+    if (task?.state === "error")   throw new Error("LALAL processing failed");
+  }
+  throw new Error("LALAL timeout");
+}
+
+module.exports = { getStemUrl };
+```
+
+-----
+
+## FRONTEND IMPLEMENTATION
+
+### `useSession.js`
+
+```js
+import { useState, useEffect } from "react";
+
+export function useSession() {
+  const [sessionId] = useState(() => {
+    let id = localStorage.getItem("ciq_session");
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem("ciq_session", id);
+    }
+    return id;
+  });
+
+  // Attach to every API call as a header
+  const apiFetch = (url, options = {}) =>
+    fetch(url, {
+      ...options,
+      headers: { ...(options.headers || {}), "X-Session-ID": sessionId },
+    });
+
+  return { sessionId, apiFetch };
+}
+```
+
+-----
+
+### Page Flow
+
+```
+/ (Home)
+  → User types artist name → submit
+  → POST /api/search (with loading animation)
+  → Navigate to /results
+
+/results
+  → Tabs: Setlist | Mood Arc | Partners
+  → Click any song → /song/:trackId
+  → Click "Cheat Sheet" → /cheat
+
+/song/:trackId
+  → GET /api/lyrics/:trackId (live fetch)
+  → Synced lyric display
+  → POST /api/briefing → audio player
+  → POST /api/stems → StemPlayer
+
+/cheat
+  → Static summary built from Results state (in-memory only)
+  → Print button
+```
+
+-----
+
+## UI DESIGN SYSTEM
+
+### Colors
+
+```css
+:root {
+  --bg:          #080810;
+  --surface:     #0f0f1a;
+  --surface2:    #161624;
+  --border:      rgba(255,255,255,0.07);
+  --text:        #f0ece4;
+  --muted:       #777;
+  --accent:      #F5A623;  /* Musixmatch amber */
+  --jambase:     #00D4AA;  /* JamBase teal */
+  --cyanite:     #A855F7;  /* Cyanite purple */
+  --songstats:   #3B82F6;  /* Songstats blue */
+  --lalal:       #F59E0B;  /* LALAL yellow */
+  --eleven:      #EC4899;  /* ElevenLabs pink */
+}
+```
+
+### Fonts (Google Fonts)
+
+```
+Bebas Neue  → all large display headings
+DM Sans     → body text, UI labels, buttons
+DM Mono     → data values, badges, numbers, API tags
+```
+
+### Loading Sequence
+
+Show these messages one at a time during the search, each with the partner badge:
+
+```
+"Fetching upcoming shows…"        [JamBase]
+"Analyzing recent setlists…"      [JamBase]
+"Pulling track data…"             [Musixmatch]
+"Running mood analysis…"          [Cyanite]
+"Gathering stream intelligence…"  [Songstats]
+"Building your concert brief…"    [ConcertIQ]
+```
+
+### Partner Badge Component
+
+```jsx
+const COLORS = {
+  Musixmatch: "#F5A623", JamBase: "#00D4AA", Cyanite: "#A855F7",
+  Songstats: "#3B82F6",  LALAL: "#F59E0B",   ElevenLabs: "#EC4899",
+};
+
+export function PartnerBadge({ partner }) {
+  const c = COLORS[partner] || "#888";
+  return (
+    <span style={{
+      fontSize: 9, padding: "2px 7px", borderRadius: 20,
+      background: c + "20", color: c, border: `1px solid ${c}40`,
+      fontFamily: "DM Mono, monospace", letterSpacing: "0.05em",
+      textTransform: "uppercase", fontWeight: 500,
+    }}>{partner}</span>
+  );
+}
+```
+
+-----
+
+## ERROR HANDLING — EVERY API
+
+Never show a broken screen. Degrade gracefully:
+
+```js
+// In /api/search route:
+// If Cyanite fails  → { energy: 65, mood: "Expressive" } default
+// If Songstats fails → { streams: "—" }
+// If JamBase fails  → use Musixmatch top tracks as setlist, probability: null
+// If any single song analysis fails → skip it, don't fail the whole request
+
+// In /api/lyrics:
+// If synced lyrics unavailable → return [] and frontend shows "Lyrics coming soon"
+
+// In /api/briefing:
+// If ElevenLabs fails → 500, frontend shows text version of script instead
+
+// In /api/stems:
+// If LALAL fails → null vocalUrl, frontend hides stem section silently
+```
+
+-----
+
+## CHEAT SHEET — RULES-COMPLIANT VERSION
+
+The Cheat Sheet is built from **in-memory React state only** — data already fetched and displayed during the session. It contains:
+
+✅ Song titles (not API content — user-visible UI labels)
+✅ Mood labels (derived UI categorization)
+✅ Energy level indicators
+✅ Show date, venue, city (from JamBase)
+✅ “Tips” generated by ConcertIQ logic
+
+❌ No lyric text of any kind
+❌ No copied API response fields
+
+Print button uses `window.print()`. No data is exported to DB.
+
+-----
+
+## PACKAGE.JSON
+
+```json
+{
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "nodemon server/index.js",
+    "client": "cd client && vite",
+    "build": "cd client && vite build",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "@replit/database": "^2.0.1",
+    "concurrently": "^8.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.0",
+    "express": "^4.18.0",
+    "nodemon": "^3.0.0"
+  }
+}
+```
+
+Client `package.json` (inside `/client`):
+
+```json
+{
+  "dependencies": {
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-router-dom": "^6.0.0",
+    "recharts": "^2.8.0"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "@vitejs/plugin-react": "^4.0.0"
+  }
+}
+```
+
+-----
+
+## BUILD ORDER
+
+Build in this exact sequence so nothing breaks mid-way:
+
+```
+1. Replit DB session helper  (/server/db/session.js)
+2. Express server skeleton   (/server/index.js) — routes return mock data first
+3. Musixmatch service        — required API, build and test this first
+4. React frontend skeleton   — Home + Results with mock data, get UI right
+5. JamBase service           — setlist predictions
+6. Cyanite service           — mood/energy per track
+7. Songstats service         — stream counts
+8. Wire up /api/search       — combine all three into real response
+9. Lyrics route + LyricStage — synced display
+10. ElevenLabs service       — briefing audio
+11. LALAL service            — vocal stem
+12. CheatSheet page          — print summary
+13. Error states             — every API failure case
+14. Polish                   — animations, loading sequence, mobile layout
+```
+
+-----
+
+## DEMO SCRIPT (for submission video)
+
+Record this exact flow — keep it under 90 seconds:
+
+```
+00:00  Fresh load — clean dark UI, search bar centred, partner badges visible
+00:05  Type "Billie Eilish" → hit Enter
+00:06  Loading sequence plays — 6 steps, each partner badge lights up in sequence
+00:12  Results page — setlist appears with energy bars, mood pills, probability scores
+00:18  Click "Mood Arc" tab — energy chart shows the emotional shape of the show
+00:26  Click "bad guy" from the setlist
+00:27  Song prep page — synced lyrics begin revealing line by line
+00:35  Click "Play Briefing" — ElevenLabs audio plays (no lyrics, contextual narration)
+00:42  Scroll to stem section — waveform shows, play isolated vocals
+00:48  Back to results → click "Cheat Sheet"
+00:50  Full printable summary — show, songs, energy tips
+00:55  Show "Partners" tab — all 6 API badges with descriptions
+01:00  End
+```
+
+-----
+
+## WHAT TO MENTION IN THE WRITTEN SUBMISSION
+
+Include this paragraph under “Future Plans”:
+
+> *“In a post-hackathon commercial version, ConcertIQ would operate under a proper Musixmatch commercial license. The natural monetization model is a credits system — $2.99 for 5 concert prep packs — since concert-goers are occasional users who don’t need a monthly subscription. All API content use during the hackathon is strictly real-time and non-commercial, per the contest rules.”*
+
+This shows judges business maturity without violating anything.
+
+-----
+
+## COMPETITIVE DIFFERENTIATION (include in writeup)
+
+Setlist.fm: 12–13M monthly visitors — proves massive demand for this category.
+But it’s a wiki. No lyrics. No mood. No AI. No prep experience.
+
+Setlist Predictor: AI setlist forecasting only. No lyrics, no partner APIs, no UX.
+
+**ConcertIQ is the only tool that combines all six data layers into one pre-show ritual.**
+That’s the pitch. One sentence. Nail it in the demo.
+
+-----
+
+*ConcertIQ — Musixmatch Musicathon · June 15–21, 2026*
+*Rules-compliant build: no commercial use, no API content persistence*
