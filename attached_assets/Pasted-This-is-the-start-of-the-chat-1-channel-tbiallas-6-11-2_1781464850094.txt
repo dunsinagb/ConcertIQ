@@ -1,0 +1,125 @@
+This is the start of the #chat-1 channel. 
+tbiallas — 6/11/26, 1:48 PM
+Question! I know were getting API Keys during this time to partner platforms, are we getting free credit to Replit as well?
+[MXM] Martino — 6/11/26, 4:19 PM
+Yes! Participants can sign up on each partner platform and receive either a free plan or free credits for the duration of the event.
+
+For example:
+• Replit: Replit Core + $100 in credits
+• Other partners: free access or credits depending on the platform
+
+The only exception is Musixmatch, which does not offer a free plan. Instead, the email address used to register for Musicathon will be activated with a Musixmatch Scale account.
+
+Activations and credit assignments will begin on Friday, once registrations close, so that everything is ready for participants to start building on Monday.
+
+Jasc — 6/12/26, 4:23 AM
+Question! Does the repo have to be public? Also,since we are getting the credits today can we use them even before monday?
+[MXM] Lorenzo — 6/12/26, 4:40 AM
+Hey Jasc!
+
+Yep, the repo should be public for submission. Your keys stay safe though: keep them in the .env (or Replit's Secrets tab) and make sure .env is in your .gitignore so it's never committed. Don't hardcode keys in the code and you're good, even with a public repo. Furthermore the API will expire after the Musicathon so there's nothing to worry!
+Jasc — 6/12/26, 7:36 AM
+thank you!
+
+𝙕𝙖𝙘𝙝 — 6/12/26, 12:55 PM
+hello guys, i did not receive free replit tokens
+
+Future Tech One [WVY],  — 6/12/26, 12:55 PM
+Hello - How do we get the Credits / Code for Replit and other partners sites for this?
+bryce — 6/12/26, 12:57 PM
+I don't think they distributed any perks yet
+𝙕𝙖𝙘𝙝 — 6/12/26, 1:01 PM
+so we cant start building now
+[MXM] Martino — 6/12/26, 1:07 PM
+Hey guys, we've just sent the participants list to Replit. Make sure we're registered there. Credits should come within Monday
+
+𝙕𝙖𝙘𝙝 — 6/12/26, 1:13 PM
+Thanks Mart!
+Future Tech One [WVY],  — 6/12/26, 1:15 PM
+Are we able to add team members still at this stage? I meant to add before...
+ [WVY], 
+𝙕𝙖𝙘𝙝 — 6/12/26, 1:19 PM
+You need team member?
+Future Tech One [WVY],  — 6/12/26, 1:23 PM
+No - was just someone who was you was going to assist this week…
+ [WVY], 
+[MXM] Martino — 6/12/26, 2:02 PM
+Nope sorry, we close registration
+
+KGartworks [GDev],  — 6/12/26, 3:55 PM
+@Ahmad  i would ask @[MXM] Martino here.
+
+ [GDev], 
+bryce — 6/12/26, 3:56 PM
+he said it here
+
+Ahmad — 6/12/26, 4:01 PM
+Hi I have a replit account using the email I have registered for this musicathon and I need to use a difrent email to use for replit credit so I do not mix the accounts because I am doinga  seperate project with this email address but I have created a new account on replit usinga  difrent email that I want the credit to go there can I give you this email here so you can make sure my replit credit go to this email instead of the email I used for this musicathon ?
+𝙕𝙖𝙘𝙝 — 6/12/26, 4:16 PM
+According to the team you need to use the same email that you used for the registration 
+
+Bro you can have different projects in one account
+ [WVY], 
+𝙕𝙖𝙘𝙝 — 6/12/26, 4:16 PM
+Alright bro
+Ahmad — 6/12/26, 4:19 PM
+I know but I have used extra credit and the account is suspended until I pay that and I am out of money now so emparesing  🙃  I have the pro account $100 subscreption due on the 14th I have to pause my project for a weeks or so untill I can pay the balance and the subscreption
+𝙕𝙖𝙘𝙝 — 6/12/26, 4:23 PM
+Same and I’m on free plan but the team will give us free credits for the hackaton 
+Future Tech One [WVY],  — 6/12/26, 4:25 PM
+Cool man - Good luck! 🙂
+Ahmad — 6/12/26, 6:08 PM
+best of luck for all of you this will be a very fun project for all I am excited to see what everyone of you is buiding
+
+𝙕𝙖𝙘𝙝 — Yesterday at 9:52 AM
+🙏
+crxckd_ears [OAI],  — Yesterday at 2:27 PM
+I can't wait to see what ideas folks were committed to die with in the brain alcoves!
+
+ [OAI], 
+Ized gray — Yesterday at 3:13 PM
+Brace for some Epic shit!
+The Musixmatch API can actully do a lot! so many cool stuffs one could build with it:Musixmatch:
+
+ [OAI], 
+Michael — Yesterday at 4:57 PM
+lol 😂
+Good luck guys 
+crxckd_ears [OAI],  — Yesterday at 4:59 PM
+
+ [OAI], 
+Michael — Yesterday at 5:00 PM
+Nahh
+
+𝙕𝙖𝙘𝙝 — Yesterday at 5:36 PM
+why cant i claim eleven labs credit now? musixmatch hackaton is not in the option
+Gary — Yesterday at 6:54 PM
+it's weird I registered on May 16th but I just went to sign in and it's as if I just registered
+𝙕𝙖𝙘𝙝 — Yesterday at 6:55 PM
+they are asking you to setup your account right?
+Gary — Yesterday at 6:56 PM
+yeah I filled out the profile etc weeks ago I thought
+𝙕𝙖𝙘𝙝 — Yesterday at 6:57 PM
+thats what mine is showing too but you can apply for credits 
+
+bryce — Yesterday at 9:37 PM
+does the event start based off of italy’s timezone?
+𝙕𝙖𝙘𝙝 — 2:04 AM
+It’s 15 already in Italy?
+[MXM] Martino — 3:06 AM
+Should be Musicathon
+[MXM] Martino — 3:07 AM
+Not yet 😅
+𝙕𝙖𝙘𝙝 — 4:04 AM
+Yeah musicathon bro , why can’t we claim eleven labs pro now on their discord and please I can’t find my musicxmatch api key
+𝙕𝙖𝙘𝙝 — 4:05 AM
+Alright
+crxckd_ears [OAI],  — 5:30 AM
+Good morning Builders, the time is fast approaching and gnash your teeth, it's gonna be dusty too but always remember this and tell yourself you're the warrior 
+Fate whispers to the warrior, ‘You cannot withstand the storm.’
+The warrior whispers back, ‘I am the storm.’
+Almighty Sonoxo [XBGD],  — 9:12 AM
+They will be granting access closer to the start of the musicathon @𝙕𝙖𝙘𝙝
+ [XBGD], 
+𝙕𝙖𝙘𝙝 — 10:02 AM
+Alright Ty
