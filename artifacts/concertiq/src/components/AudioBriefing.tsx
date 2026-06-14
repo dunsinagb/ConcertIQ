@@ -20,125 +20,101 @@ export function AudioBriefing({ songTitle, artist, mood, energy, nextSong }: Aud
 
   const handleGenerate = async () => {
     setStatus("generating");
-    
     try {
-      const sessionId = localStorage.getItem("ciq_session") || "anon";
       const res = await fetch(`${import.meta.env.BASE_URL}api/briefing`, {
         method: "POST",
-        headers: { 
-          "Content-Type": "application/json", 
-          "X-Session-ID": sessionId 
-        },
+        headers: { "Content-Type": "application/json", "X-Session-ID": localStorage.getItem("ciq_session") || "anon" },
         body: JSON.stringify({ songTitle, artist, mood: mood || "neutral", energy, nextSong }),
       });
-      
-      if (!res.ok) throw new Error("Failed to generate briefing");
-      
-      const contentType = res.headers.get("content-type") || "";
-      
-      if (contentType.includes("audio/mpeg")) {
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        
-        if (audioRef.current) {
-          audioRef.current.src = url;
-          audioRef.current.play();
-          setStatus("playing");
-        }
+      if (!res.ok) throw new Error();
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("audio/mpeg")) {
+        const url = URL.createObjectURL(await res.blob());
+        if (audioRef.current) { audioRef.current.src = url; audioRef.current.play(); setStatus("playing"); }
       } else {
-        const json = await res.json();
-        setScript(json.script);
+        setScript((await res.json()).script);
         setStatus("text");
       }
-    } catch (err) {
-      console.error(err);
-      toast({
-        title: "Briefing Failed",
-        description: "Could not generate the briefing right now.",
-        variant: "destructive"
-      });
+    } catch {
+      toast({ title: "Briefing Failed", description: "Could not generate briefing right now.", variant: "destructive" });
       setStatus("idle");
     }
   };
 
   const handleStop = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-    }
-    setStatus("idle"); // or keeping the audio loaded, but let's reset for simplicity
+    audioRef.current?.pause();
+    setStatus("idle");
   };
 
   return (
-    <div className="bg-card border border-border rounded-lg p-6 relative overflow-hidden group">
-      {/* Decorative bg */}
-      <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none">
-        <Mic className="w-32 h-32" />
-      </div>
-      
-      <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div>
-          <h3 className="font-display text-xl flex items-center gap-2">
-            <Mic className="w-5 h-5 text-primary" />
-            AI Audio Briefing
-          </h3>
-          <p className="text-sm text-muted-foreground mt-1">Tour manager context for this track</p>
-        </div>
-        
-        <PartnerBadge partner="ElevenLabs" />
+    <div className="rounded-2xl p-5 relative overflow-hidden"
+      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+
+      {/* Decorative mic watermark */}
+      <div className="absolute -bottom-4 -right-4 opacity-[0.04] pointer-events-none">
+        <Mic className="w-28 h-28" />
       </div>
 
-      <audio 
-        ref={audioRef} 
-        onEnded={() => setStatus("idle")} 
-        className="hidden" 
-      />
-
-      {status === "idle" && (
-        <Button onClick={handleGenerate} className="w-full sm:w-auto">
-          <Play className="w-4 h-4 mr-2" />
-          Generate Briefing
-        </Button>
-      )}
-
-      {status === "generating" && (
-        <Button disabled className="w-full sm:w-auto">
-          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-          Building Briefing...
-        </Button>
-      )}
-
-      {status === "playing" && (
-        <div className="bg-primary/10 border border-primary/20 rounded p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3 text-primary">
-            <div className="flex gap-1 items-end h-4">
-              <div className="w-1 bg-primary animate-[bounce_1s_infinite] h-full" />
-              <div className="w-1 bg-primary animate-[bounce_0.8s_infinite] h-2/3" />
-              <div className="w-1 bg-primary animate-[bounce_1.2s_infinite] h-full" />
-              <div className="w-1 bg-primary animate-[bounce_0.9s_infinite] h-1/2" />
-            </div>
-            <span className="font-mono text-sm uppercase">Playing Briefing...</span>
+      <div className="relative">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-display text-xl flex items-center gap-2">
+              <Mic className="w-4 h-4 text-primary" />
+              AI Audio Briefing
+            </h3>
+            <p className="text-xs text-muted-foreground font-mono mt-0.5">Tour manager context</p>
           </div>
-          <Button size="sm" variant="destructive" onClick={handleStop}>
-            <Square className="w-3 h-3 mr-2" fill="currentColor" />
-            Stop
-          </Button>
+          <PartnerBadge partner="ElevenLabs" />
         </div>
-      )}
 
-      {status === "text" && script && (
-        <div className="bg-secondary/50 border border-border p-4 rounded text-sm italic border-l-4 border-l-primary leading-relaxed text-muted-foreground relative">
-          "{script}"
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            onClick={() => setStatus("idle")}
-            className="absolute top-2 right-2 h-6 text-[10px] font-mono"
-          >
-            RESET
+        <audio ref={audioRef} onEnded={() => setStatus("idle")} className="hidden" />
+
+        {status === "idle" && (
+          <Button onClick={handleGenerate} size="sm" className="w-full font-mono uppercase tracking-wider text-xs">
+            <Play className="w-3.5 h-3.5 mr-2" />
+            Generate Briefing
           </Button>
-        </div>
-      )}
+        )}
+
+        {status === "generating" && (
+          <Button disabled size="sm" className="w-full font-mono uppercase tracking-wider text-xs">
+            <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
+            Building…
+          </Button>
+        )}
+
+        {status === "playing" && (
+          <div className="rounded-xl px-4 py-3 flex items-center justify-between"
+            style={{ background: "rgba(245,166,35,0.08)", border: "1px solid rgba(245,166,35,0.2)" }}>
+            <div className="flex items-center gap-3">
+              <div className="flex gap-0.5 items-end h-4">
+                {[1, 0.55, 0.85, 0.4, 0.7, 0.9, 0.5].map((h, i) => (
+                  <div key={i} className="w-0.5 rounded-full bg-primary"
+                    style={{ height: `${h * 16}px`, animation: `waveform ${0.4 + i * 0.1}s ease-in-out infinite alternate` }} />
+                ))}
+              </div>
+              <span className="font-mono text-xs text-primary uppercase tracking-wider">Playing…</span>
+            </div>
+            <button onClick={handleStop}
+              className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-red-400 hover:text-red-300 transition-colors px-2 py-1 rounded"
+              style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)" }}>
+              <Square className="w-2.5 h-2.5" fill="currentColor" />
+              Stop
+            </button>
+          </div>
+        )}
+
+        {status === "text" && script && (
+          <div className="rounded-xl p-4 text-sm italic leading-relaxed text-muted-foreground relative"
+            style={{ background: "rgba(255,255,255,0.03)", borderLeft: "3px solid #F5A623", paddingLeft: "1rem" }}>
+            <p>"{script}"</p>
+            <button onClick={() => setStatus("idle")}
+              className="mt-3 font-mono text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors">
+              ← Try again
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
