@@ -36,9 +36,8 @@ export function KaraokeMode({ lines, songTitle, artist, title, color, spotifyUrl
 
   const hasInstrumental = !!instrumentalUrl;
 
-  // ── RAF timer (manual mode, no audio) ──────────────────────────────────────
+  // ── RAF timer — always drives lyrics time (audio plays as backing track only) ──
   useEffect(() => {
-    if (hasInstrumental) return; // audio drives time when instrumental is loaded
     if (isPlaying) {
       startTimeRef.current = performance.now() - currentTimeMs;
       const tick = (t: number) => {
@@ -50,24 +49,21 @@ export function KaraokeMode({ lines, songTitle, artist, title, color, spotifyUrl
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     }
     return () => { if (rafRef.current !== null) cancelAnimationFrame(rafRef.current); };
-  }, [isPlaying, hasInstrumental]);
+  }, [isPlaying]);
 
-  // ── Audio element sync ──────────────────────────────────────────────────────
+  // ── Audio element: sync play/pause state only (not time) ───────────────────
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !hasInstrumental) return;
 
-    const onTimeUpdate = () => setCurrentTimeMs(audio.currentTime * 1000);
     const onPlay  = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onEnded = () => { setIsPlaying(false); setCurrentTimeMs(0); };
 
-    audio.addEventListener("timeupdate", onTimeUpdate);
     audio.addEventListener("play",  onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("ended", onEnded);
     return () => {
-      audio.removeEventListener("timeupdate", onTimeUpdate);
       audio.removeEventListener("play",  onPlay);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("ended", onEnded);
@@ -154,8 +150,8 @@ export function KaraokeMode({ lines, songTitle, artist, title, color, spotifyUrl
     const handler = (e: KeyboardEvent) => {
       if (e.key === " ")        { e.preventDefault(); togglePlay(); }
       if (e.key === "Escape")   onClose();
-      if (e.key === "ArrowLeft")  setSyncOffsetMs(o => o + 500);
-      if (e.key === "ArrowRight") setSyncOffsetMs(o => o - 500);
+      if (e.key === "ArrowLeft")  setSyncOffsetMs(o => o + (e.shiftKey ? 10000 : 1000));
+      if (e.key === "ArrowRight") setSyncOffsetMs(o => o - (e.shiftKey ? 10000 : 1000));
       if (e.key === "r" || e.key === "R") reset();
     };
     window.addEventListener("keydown", handler);
@@ -419,26 +415,46 @@ export function KaraokeMode({ lines, songTitle, artist, title, color, spotifyUrl
         style={{ borderTop: "1px solid rgba(255,255,255,0.05)", background: "rgba(0,0,0,0.4)", backdropFilter: "blur(10px)" }}>
 
         {/* Time + Sync nudge */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <span className="font-mono text-lg tabular-nums text-muted-foreground">{mins}:{secs}</span>
-          <div className="flex items-center gap-1">
-            <button onClick={() => setSyncOffsetMs(o => o + 500)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-[10px] uppercase tracking-wider transition-all hover:opacity-80"
-              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)" }}>
-              <Minus className="w-2.5 h-2.5" /> 0.5s
-            </button>
-            <span className="font-mono text-[9px] text-muted-foreground/30 px-1">sync</span>
-            <button onClick={() => setSyncOffsetMs(o => o - 500)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-mono text-[10px] uppercase tracking-wider transition-all hover:opacity-80"
-              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)" }}>
-              + 0.5s <Plus className="w-2.5 h-2.5" />
-            </button>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-1">
+              {/* Coarse: ±10s */}
+              <button onClick={() => setSyncOffsetMs(o => o + 10000)}
+                className="px-2 py-1 rounded font-mono text-[9px] uppercase tracking-wider transition-all hover:opacity-80"
+                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" }}>
+                −10s
+              </button>
+              {/* Fine: ±1s */}
+              <button onClick={() => setSyncOffsetMs(o => o + 1000)}
+                className="px-2 py-1 rounded font-mono text-[9px] uppercase tracking-wider transition-all hover:opacity-80"
+                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" }}>
+                −1s
+              </button>
+              <span className="font-mono text-[8px] text-muted-foreground/30 px-0.5">lyrics</span>
+              <button onClick={() => setSyncOffsetMs(o => o - 1000)}
+                className="px-2 py-1 rounded font-mono text-[9px] uppercase tracking-wider transition-all hover:opacity-80"
+                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" }}>
+                +1s
+              </button>
+              <button onClick={() => setSyncOffsetMs(o => o - 10000)}
+                className="px-2 py-1 rounded font-mono text-[9px] uppercase tracking-wider transition-all hover:opacity-80"
+                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" }}>
+                +10s
+              </button>
+            </div>
+            {syncOffsetMs !== 0 && (
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[8px] text-muted-foreground/30">
+                  offset {syncOffsetMs > 0 ? `-${syncOffsetMs / 1000}s` : `+${Math.abs(syncOffsetMs) / 1000}s`}
+                </span>
+                <button onClick={() => setSyncOffsetMs(0)}
+                  className="font-mono text-[8px] text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors">
+                  reset
+                </button>
+              </div>
+            )}
           </div>
-          {syncOffsetMs !== 0 && (
-            <span className="font-mono text-[9px] text-muted-foreground/40">
-              {syncOffsetMs > 0 ? `-${syncOffsetMs / 1000}s` : `+${Math.abs(syncOffsetMs) / 1000}s`}
-            </span>
-          )}
         </div>
 
         {/* Playback controls */}
@@ -464,10 +480,11 @@ export function KaraokeMode({ lines, songTitle, artist, title, color, spotifyUrl
         {/* Keyboard hints */}
         <div className="hidden md:flex flex-col items-end gap-1">
           {[
-            ["SPACE", "play/pause"],
-            ["← →",  "sync ±0.5s"],
-            ["R",     "reset"],
-            ["ESC",   "exit"],
+            ["SPACE",       "play/pause"],
+            ["← →",        "lyrics ±1s"],
+            ["⇧← ⇧→",     "lyrics ±10s"],
+            ["R",           "reset"],
+            ["ESC",         "exit"],
           ].map(([key, desc]) => (
             <div key={key} className="flex items-center gap-2">
               <span className="font-mono text-[8px] px-1.5 py-0.5 rounded"
