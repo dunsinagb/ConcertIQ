@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useLocation, useParams, Link } from "wouter";
-import { ArrowLeft, ExternalLink, Flame, ChevronRight, ChevronLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ExternalLink, Flame, ChevronRight, ChevronLeft, CheckCircle2, Mic2 } from "lucide-react";
 import { useSearchContext } from "@/context/SearchContext";
 import { usePrep } from "@/context/PrepContext";
 import { useGetLyrics, getGetLyricsQueryKey } from "@workspace/api-client-react";
 import { LyricStage } from "@/components/LyricStage";
+import { KaraokeMode } from "@/components/KaraokeMode";
 import { AudioBriefing } from "@/components/AudioBriefing";
 import { StemPlayer } from "@/components/StemPlayer";
 import { PartnerBadge } from "@/components/PartnerBadge";
@@ -24,6 +25,7 @@ export default function SongPrep() {
   const { visitedIds, preppedIds, markVisited, markPrepped } = usePrep();
   const [, setLocation] = useLocation();
   const [showPreppedAnim, setShowPreppedAnim] = useState(false);
+  const [karaokeOpen, setKaraokeOpen] = useState(false);
 
   useEffect(() => { if (!searchResult) setLocation("/"); }, [searchResult, setLocation]);
 
@@ -191,6 +193,14 @@ export default function SongPrep() {
                 </a>
               )}
 
+              {/* Karaoke button */}
+              <button onClick={() => setKaraokeOpen(true)}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider transition-all hover:scale-105"
+                style={{ background: "rgba(139,92,246,0.12)", border: "1px solid rgba(139,92,246,0.35)", color: "#8B5CF6" }}>
+                <Mic2 className="w-4 h-4" />
+                Karaoke
+              </button>
+
               {!isPrepped && (
                 <button onClick={handleMarkPrepped}
                   className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider transition-all hover:scale-105"
@@ -248,6 +258,18 @@ export default function SongPrep() {
           </div>
         </div>
       </main>
+
+      {/* Karaoke fullscreen overlay */}
+      {karaokeOpen && (
+        <KaraokeMode
+          lines={lyricsData?.lines || []}
+          songTitle={song.title}
+          artist={searchResult.artist.name}
+          color={color}
+          spotifyUrl={spotifyUrl}
+          onClose={() => setKaraokeOpen(false)}
+        />
+      )}
     </div>
   );
 }
