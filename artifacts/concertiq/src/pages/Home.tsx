@@ -1,22 +1,29 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
-import { Search, Loader2, ArrowRight, Zap } from "lucide-react";
+import { Search, Loader2, ArrowRight, Zap, Map, Disc, CheckCircle, Music } from "lucide-react";
 import { useSearchArtist } from "@workspace/api-client-react";
 import { useSearchContext } from "@/context/SearchContext";
 import { useToast } from "@/hooks/use-toast";
 import { LoadingSequence } from "@/components/LoadingSequence";
 
 const LINEUP = [
-  { name: "Taylor Swift",    color: "#FF2D78", emoji: "🌟" },
-  { name: "Billie Eilish",   color: "#8B5CF6", emoji: "🖤" },
-  { name: "The Weeknd",      color: "#06B6D4", emoji: "🌙" },
-  { name: "Kendrick Lamar",  color: "#EF4444", emoji: "🎤" },
-  { name: "Coldplay",        color: "#F5A623", emoji: "💛" },
-  { name: "Arctic Monkeys",  color: "#00D4AA", emoji: "🎸" },
-  { name: "Olivia Rodrigo",  color: "#FF2D78", emoji: "💔" },
-  { name: "Harry Styles",    color: "#A855F7", emoji: "🌈" },
-  { name: "Bad Bunny",       color: "#F5A623", emoji: "🐰" },
-  { name: "Radiohead",       color: "#3B82F6", emoji: "👁" },
+  { name: "Taylor Swift",   color: "#FF2D78", emoji: "🌟" },
+  { name: "Billie Eilish",  color: "#8B5CF6", emoji: "🖤" },
+  { name: "The Weeknd",     color: "#06B6D4", emoji: "🌙" },
+  { name: "Kendrick Lamar", color: "#EF4444", emoji: "🎤" },
+  { name: "Coldplay",       color: "#F5A623", emoji: "💛" },
+  { name: "Arctic Monkeys", color: "#00D4AA", emoji: "🎸" },
+  { name: "Olivia Rodrigo", color: "#FF2D78", emoji: "💔" },
+  { name: "Harry Styles",   color: "#A855F7", emoji: "🌈" },
+  { name: "Bad Bunny",      color: "#F5A623", emoji: "🐰" },
+  { name: "Radiohead",      color: "#3B82F6", emoji: "👁" },
+];
+
+const FEATURES = [
+  { label: "Predict the setlist",  desc: "Algorithmically modeled probabilities based on their current tour.", Icon: Disc,         color: "#F5A623" },
+  { label: "Sync every lyric",     desc: "Line-by-line preparation so you never miss a word in the crowd.",   Icon: Music,        color: "#FF2D78" },
+  { label: "Map the energy arc",   desc: "Anticipate the emotional peaks and acoustic lulls of the show.",    Icon: Map,          color: "#8B5CF6" },
+  { label: "Track your prep score",desc: "Know exactly how ready you are before you walk through the gates.", Icon: CheckCircle,  color: "#06B6D4" },
 ];
 
 const TICKER = "PREDICT YOUR SETLIST · SYNC YOUR LYRICS · MAP THE ENERGY · OWN THE NIGHT · KNOW EVERY WORD · FEEL THE ARC · SUPERFAN MODE · ";
@@ -41,7 +48,6 @@ export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Fetch weekly challenge
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}api/challenge`)
       .then(r => r.json())
@@ -113,86 +119,106 @@ export default function Home() {
   );
 
   return (
-    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
+    <div className="min-h-screen flex flex-col relative overflow-x-hidden" style={{ background: "#050505", color: "#fff" }}>
+      <style>{`
+        @keyframes hybrid-beam {
+          0%,100% { opacity: 0.15; transform: rotate(-10deg) scaleX(1); }
+          50%      { opacity: 0.26; transform: rotate(-8deg) scaleX(1.05); }
+        }
+        .hybrid-beam-1 { animation: hybrid-beam 4s ease-in-out infinite; }
+        .hybrid-beam-2 { animation: hybrid-beam 5.5s ease-in-out infinite; animation-delay: -1.5s; }
+        .hybrid-beam-3 { animation: hybrid-beam 7s ease-in-out infinite; animation-delay: -3s; }
+        @keyframes logo-drift {
+          0%,100% { transform: rotate(-1.5deg) translateY(0px); }
+          50%      { transform: rotate(-1.5deg) translateY(-6px); }
+        }
+        .logo-drift { animation: logo-drift 5s ease-in-out infinite; }
+        @keyframes badge-blink {
+          0%,100% { opacity: 0.5; }
+          50%      { opacity: 1; }
+        }
+        .badge-dot { animation: badge-blink 3s ease-in-out infinite; }
+        @keyframes hybrid-ticker { 0% { transform:translateX(0); } 100% { transform:translateX(-50%); } }
+        .hybrid-ticker { animation: hybrid-ticker 28s linear infinite; white-space: nowrap; }
+        .hybrid-ticker:hover { animation-play-state: paused; }
+        @keyframes gradient-shift { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+      `}</style>
 
       {/* === SPOTLIGHT BEAMS === */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="spotlight-1 absolute"
-          style={{
-            left: "15%", top: "-10%",
+      <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 0 }}>
+        {[
+          { left: "12%", color: "#F5A623", cls: "hybrid-beam-1" },
+          { left: "50%", color: "#8B5CF6", cls: "hybrid-beam-2" },
+          { left: "80%", color: "#FF2D78", cls: "hybrid-beam-3" },
+        ].map((b, i) => (
+          <div key={i} className={b.cls} style={{
+            position: "absolute", top: "-5%", left: b.left,
             width: 180, height: "70vh",
-            background: "linear-gradient(180deg, rgba(245,166,35,0.18) 0%, transparent 100%)",
-            transformOrigin: "top center",
-            clipPath: "polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%)",
+            background: `linear-gradient(180deg,${b.color}28 0%,transparent 100%)`,
+            clipPath: "polygon(30% 0%,70% 0%,100% 100%,0% 100%)",
           }} />
-        <div className="spotlight-2 absolute"
-          style={{
-            left: "50%", top: "-10%",
-            width: 220, height: "65vh",
-            background: "linear-gradient(180deg, rgba(139,92,246,0.14) 0%, transparent 100%)",
-            transformOrigin: "top center",
-            clipPath: "polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%)",
-          }} />
-        <div className="spotlight-3 absolute"
-          style={{
-            left: "78%", top: "-10%",
-            width: 160, height: "60vh",
-            background: "linear-gradient(180deg, rgba(6,182,212,0.12) 0%, transparent 100%)",
-            transformOrigin: "top center",
-            clipPath: "polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%)",
-          }} />
-        <div className="absolute bottom-0 left-0 right-0 h-48"
-          style={{ background: "linear-gradient(0deg, rgba(245,166,35,0.04) 0%, transparent 100%)" }} />
+        ))}
+        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 200, background: "linear-gradient(0deg,rgba(245,166,35,0.06) 0%,transparent 100%)" }} />
       </div>
 
       {/* === MAIN CONTENT === */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-12 pb-4">
+      <div className="relative flex-1 flex flex-col items-center px-4 pt-20 pb-12" style={{ zIndex: 10, maxWidth: 960, margin: "0 auto", width: "100%" }}>
 
-        {/* Top label */}
-        <div className="font-mono text-[10px] uppercase tracking-[0.4em] text-muted-foreground/50 mb-8 flex items-center gap-3">
-          <span className="w-8 h-px bg-muted-foreground/20" />
-          DOORS OPEN · ALL AGES · GENERAL ADMISSION
-          <span className="w-8 h-px bg-muted-foreground/20" />
+        {/* — Badge pill — */}
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full mb-10" style={{ border: "1px solid rgba(245,166,35,0.22)", background: "rgba(245,166,35,0.06)", backdropFilter: "blur(8px)" }}>
+          <div className="badge-dot w-1.5 h-1.5 rounded-full" style={{ background: "#F5A623" }} />
+          <span className="font-mono text-[10px] tracking-[0.3em] uppercase" style={{ color: "rgba(245,166,35,0.8)" }}>Intelligence for the obsessed</span>
         </div>
 
-        {/* === LOGO === */}
-        <div className="text-center mb-2">
-          <div className="inline-flex items-baseline">
-            <span className="font-display text-[88px] md:text-[120px] leading-none text-white tracking-wider neon-amber"
-              style={{ textShadow: "0 0 80px rgba(245,166,35,0.2)" }}>
-              CONCERT
-            </span>
-            <span className="font-display text-[88px] md:text-[120px] leading-none tracking-wider gradient-text"
-              style={{ filter: "drop-shadow(0 0 20px rgba(245,166,35,0.4))" }}>
-              IQ
-            </span>
+        {/* — Logo: Festival Stage glitch layers — */}
+        <div className="logo-drift relative inline-block text-center mb-5">
+          <div className="font-display" style={{
+            fontSize: "clamp(68px,13vw,144px)", lineHeight: 0.9, letterSpacing: 2,
+            background: "linear-gradient(135deg,#F5A623,#FF2D78,#8B5CF6)",
+            WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text",
+          }}>
+            CONCERTIQ
           </div>
-          <p className="font-mono text-[11px] tracking-[0.45em] uppercase text-muted-foreground/60 mt-1">
-            The Backstage Pass You Never Had
-          </p>
+          <div className="font-display" style={{
+            fontSize: "clamp(68px,13vw,144px)", lineHeight: 0.9, letterSpacing: 2,
+            color: "#FF2D78", opacity: 0.4, mixBlendMode: "screen", filter: "blur(2px)",
+            position: "absolute", top: 3, left: 3, pointerEvents: "none",
+          }}>
+            CONCERTIQ
+          </div>
+          <div className="font-display" style={{
+            fontSize: "clamp(68px,13vw,144px)", lineHeight: 0.9, letterSpacing: 2,
+            color: "#8B5CF6", opacity: 0.32, mixBlendMode: "screen",
+            position: "absolute", top: -3, left: -3, pointerEvents: "none",
+          }}>
+            CONCERTIQ
+          </div>
         </div>
 
-        {/* Ruled divider */}
-        <div className="w-full max-w-xl mb-8 mt-6">
-          <div className="ruled-divider" />
-        </div>
+        {/* — Editorial headline: Premium Dark style — */}
+        <h1 className="font-sans text-center mb-3" style={{ fontSize: "clamp(20px,3.5vw,38px)", fontWeight: 300, lineHeight: 1.18, letterSpacing: "-0.01em", color: "rgba(255,255,255,0.85)" }}>
+          Know every note{" "}
+          <span style={{ color: "rgba(255,255,255,0.32)", fontStyle: "italic" }}>before they play it.</span>
+        </h1>
+        <p className="font-sans text-center mb-12" style={{ fontSize: 15, fontWeight: 300, color: "rgba(255,255,255,0.38)", maxWidth: 500, lineHeight: 1.7 }}>
+          The concert prep app that maps the energy, syncs the lyrics, and predicts the setlist with startling accuracy.
+        </p>
 
-        {/* === SEARCH BAR === */}
-        <form onSubmit={handleSearch} className="w-full max-w-xl mb-6">
+        {/* — Search bar — */}
+        <form onSubmit={handleSearch} className="w-full mb-6" style={{ maxWidth: 640 }}>
           <div ref={containerRef} className="relative group">
+            <div className="absolute -inset-0.5 rounded-2xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none"
+              style={{ background: "linear-gradient(90deg,#F5A623,#FF2D78,#8B5CF6,#F5A623)", backgroundSize: "300% 100%", animation: "gradient-shift 3s linear infinite", filter: "blur(6px)" }} />
 
-            {/* Glow ring */}
-            <div className="absolute -inset-0.5 rounded-xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none blur-sm"
-              style={{ background: "linear-gradient(90deg, #F5A623, #FF2D78, #8B5CF6, #F5A623)", backgroundSize: "200% 100%", animation: "gradient-shift 3s linear infinite" }} />
-
-            <div className="relative flex items-center rounded-xl overflow-visible"
+            <div className="relative flex items-center"
               style={{
-                background: "rgba(255,255,255,0.04)",
+                background: "#0a0a0a",
                 border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: showDrop ? "0.75rem 0.75rem 0 0" : undefined,
+                borderRadius: showDrop ? "1rem 1rem 0 0" : "1rem",
+                boxShadow: "0 0 40px rgba(139,92,246,0.1)",
               }}>
-              <Search className="absolute left-5 w-5 h-5 text-muted-foreground/50 pointer-events-none" />
-              {fetching && <Loader2 className="absolute right-32 w-4 h-4 text-muted-foreground/30 animate-spin" />}
+              <Search className="absolute left-5 w-5 h-5 pointer-events-none" style={{ color: "rgba(255,255,255,0.28)" }} />
+              {fetching && <Loader2 className="absolute right-36 w-4 h-4 animate-spin" style={{ color: "rgba(255,255,255,0.2)" }} />}
               <input
                 value={artist}
                 onChange={e => setArtist(e.target.value)}
@@ -200,38 +226,26 @@ export default function Home() {
                 onFocus={() => suggestions.length > 0 && setShowDrop(true)}
                 placeholder="Who's playing tonight?"
                 autoComplete="off"
-                className="flex-1 h-[60px] pl-14 pr-4 bg-transparent font-display text-2xl tracking-wide placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-muted-foreground/40 text-foreground outline-none"
+                style={{ flex: 1, height: 62, paddingLeft: 52, paddingRight: 16, background: "transparent", border: "none", outline: "none", fontSize: 19, fontWeight: 300, fontFamily: "'DM Sans', sans-serif", color: "#fff" }}
               />
               <button type="submit"
-                className="m-2 h-11 px-6 rounded-lg font-display tracking-widest text-base flex items-center gap-2 transition-all duration-200 hover:gap-3"
-                style={{ background: "linear-gradient(135deg, #F5A623, #FF6B35)", color: "#08080F", boxShadow: "0 0 20px rgba(245,166,35,0.3)" }}>
-                SCAN <ArrowRight className="w-4 h-4" />
+                style={{ margin: 8, height: 46, padding: "0 24px", borderRadius: 10, background: "linear-gradient(135deg,#F5A623,#FF6B35)", color: "#08080F", boxShadow: "0 0 20px rgba(245,166,35,0.3)", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, letterSpacing: 2 }}>
+                SCAN <ArrowRight style={{ width: 16, height: 16 }} />
               </button>
             </div>
 
-            {/* Dropdown */}
             {showDrop && suggestions.length > 0 && (
               <div className="absolute left-0 right-0 top-full z-50 overflow-hidden"
-                style={{
-                  background: "#0c0c18",
-                  border: "1px solid rgba(245,166,35,0.15)",
-                  borderTop: "none",
-                  borderRadius: "0 0 0.75rem 0.75rem",
-                  boxShadow: "0 20px 40px rgba(0,0,0,0.7)",
-                }}>
+                style={{ background: "#0c0c18", border: "1px solid rgba(245,166,35,0.15)", borderTop: "none", borderRadius: "0 0 1rem 1rem", boxShadow: "0 20px 40px rgba(0,0,0,0.7)" }}>
                 {suggestions.map((name, i) => (
                   <button key={name} type="button"
                     onMouseDown={e => { e.preventDefault(); pickSuggestion(name); }}
                     onMouseEnter={() => setActiveIdx(i)}
-                    className="w-full flex items-center gap-3 px-5 py-3 text-left transition-colors"
                     style={{
-                      background: i === activeIdx ? "rgba(245,166,35,0.08)" : "transparent",
-                      borderBottom: i < suggestions.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                      width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 20px", textAlign: "left", background: i === activeIdx ? "rgba(245,166,35,0.08)" : "transparent", border: "none", borderBottom: i < suggestions.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none", cursor: "pointer", transition: "background 0.15s",
                     }}>
-                    <Search className="w-3 h-3 text-muted-foreground/30 shrink-0" />
-                    <span className="font-sans text-sm" style={{ color: i === activeIdx ? "#F5A623" : "rgba(255,255,255,0.75)" }}>
-                      {name}
-                    </span>
+                    <Search style={{ width: 12, height: 12, color: "rgba(255,255,255,0.22)", flexShrink: 0 }} />
+                    <span className="font-sans text-sm" style={{ color: i === activeIdx ? "#F5A623" : "rgba(255,255,255,0.7)" }}>{name}</span>
                   </button>
                 ))}
               </div>
@@ -239,88 +253,120 @@ export default function Home() {
           </div>
         </form>
 
-        {/* === WEEKLY CHALLENGE CARD === */}
+        {/* — Weekly challenge card — */}
         {challenge && (
-          <div className="w-full max-w-xl mb-6">
-            <div className="rounded-2xl px-5 py-4 flex items-center gap-4 group cursor-pointer transition-all hover:scale-[1.01]"
-              style={{
-                background: "linear-gradient(135deg, rgba(139,92,246,0.08) 0%, rgba(245,166,35,0.06) 100%)",
-                border: "1px solid rgba(139,92,246,0.25)",
-              }}
-              onClick={handleChallengeClick}>
-
-              {/* Left icon */}
-              <div className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center"
-                style={{ background: "rgba(139,92,246,0.2)", border: "1px solid rgba(139,92,246,0.35)" }}>
+          <div className="w-full mb-10" style={{ maxWidth: 640 }}>
+            <div
+              onClick={handleChallengeClick}
+              className="rounded-2xl px-5 py-4 flex items-center gap-4 cursor-pointer transition-all hover:scale-[1.01]"
+              style={{ background: "linear-gradient(135deg,rgba(139,92,246,0.08) 0%,rgba(245,166,35,0.05) 100%)", border: "1px solid rgba(139,92,246,0.2)" }}>
+              <div className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: "rgba(139,92,246,0.14)", border: "1px solid rgba(139,92,246,0.28)" }}>
                 <Zap className="w-5 h-5" style={{ color: "#8B5CF6" }} />
               </div>
-
-              {/* Text */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.3em]" style={{ color: "#8B5CF6" }}>
-                    This Week's Challenge
-                  </span>
-                  <span className="font-mono text-[9px] text-muted-foreground/50">·</span>
-                  <span className="font-mono text-[9px] text-muted-foreground/50">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.3em]" style={{ color: "#8B5CF6" }}>This Week's Challenge</span>
+                  <span className="font-mono text-[9px]" style={{ color: "rgba(255,255,255,0.28)" }}>·</span>
+                  <span className="font-mono text-[9px]" style={{ color: "rgba(255,255,255,0.28)" }}>
                     {challenge.daysLeft === 0 ? "Ends tonight" : `${challenge.daysLeft}d left`}
                   </span>
                 </div>
                 <div className="font-display text-xl text-white truncate">{challenge.artist}</div>
-                <div className="font-mono text-[10px] text-muted-foreground/60 mt-0.5">
-                  Prep this artist · Compete on the leaderboard
-                </div>
+                <div className="font-mono text-[10px] mt-0.5" style={{ color: "rgba(255,255,255,0.38)" }}>Prep this artist · Compete on the leaderboard</div>
               </div>
-
-              {/* CTA */}
               <button
                 onClick={e => { e.stopPropagation(); handleChallengeClick(); }}
                 className="shrink-0 font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-lg transition-all hover:opacity-90"
-                style={{ background: "rgba(139,92,246,0.2)", border: "1px solid rgba(139,92,246,0.4)", color: "#8B5CF6" }}>
+                style={{ background: "rgba(139,92,246,0.14)", border: "1px solid rgba(139,92,246,0.32)", color: "#8B5CF6", cursor: "pointer" }}>
                 Try It →
               </button>
             </div>
           </div>
         )}
 
-        {/* === TONIGHT'S LINEUP === */}
-        <div className="w-full max-w-xl">
-          <div className="flex items-center gap-3 mb-4">
+        {/* — Artist chips: Festival Stage scattered rotation, Premium Dark fade reveal — */}
+        <div className="w-full mb-16" style={{ maxWidth: 720 }}>
+          <div className="flex items-center gap-3 mb-5">
             <div className="ruled-divider flex-1" />
-            <span className="font-mono text-[9px] uppercase tracking-[0.35em] text-muted-foreground/50">Tonight's Lineup</span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.35em]" style={{ color: "rgba(255,255,255,0.28)" }}>Tonight's Lineup</span>
             <div className="ruled-divider flex-1" />
           </div>
+          <div
+            className="flex flex-wrap justify-center gap-2.5 transition-opacity duration-500"
+            style={{ opacity: 0.65 }}
+            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.opacity = "0.65"; }}>
+            {LINEUP.map(({ name, color, emoji }, i) => {
+              const rot = ((i % 5) - 2) * 1.4;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => { setArtist(name); setShowDrop(false); }}
+                  className="font-sans text-sm transition-all duration-200 hover:scale-105"
+                  style={{
+                    padding: "7px 16px", borderRadius: 99, cursor: "pointer",
+                    border: "1px solid rgba(255,255,255,0.13)",
+                    background: "rgba(255,255,255,0.03)",
+                    color: "rgba(255,255,255,0.72)",
+                    transform: `rotate(${rot}deg)`,
+                    fontWeight: 400,
+                    backdropFilter: "blur(4px)",
+                  }}
+                  onMouseEnter={e => {
+                    const el = e.currentTarget as HTMLElement;
+                    el.style.background = color + "18";
+                    el.style.borderColor = color + "60";
+                    el.style.color = color;
+                  }}
+                  onMouseLeave={e => {
+                    const el = e.currentTarget as HTMLElement;
+                    el.style.background = "rgba(255,255,255,0.03)";
+                    el.style.borderColor = "rgba(255,255,255,0.13)";
+                    el.style.color = "rgba(255,255,255,0.72)";
+                  }}>
+                  <span style={{ marginRight: 6, fontSize: 12 }}>{emoji}</span>{name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-          <div className="flex flex-wrap justify-center gap-2">
-            {LINEUP.map(({ name, color, emoji }) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => { setArtist(name); setShowDrop(false); }}
-                className="group flex items-center gap-2 px-3.5 py-2 rounded-full font-sans text-sm transition-all duration-200 hover:scale-105"
-                style={{
-                  background: `${color}0f`,
-                  border: `1px solid ${color}30`,
-                  color: "rgba(255,255,255,0.65)",
-                  boxShadow: `0 0 0 0 ${color}`,
-                }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = `0 0 14px ${color}30`; (e.currentTarget as HTMLElement).style.color = color; (e.currentTarget as HTMLElement).style.borderColor = `${color}66`; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = "none"; (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.65)"; (e.currentTarget as HTMLElement).style.borderColor = `${color}30`; }}
-              >
-                <span className="text-xs">{emoji}</span>
-                {name}
-              </button>
-            ))}
+        {/* — Feature callouts: Premium Dark editorial grid — */}
+        <div className="w-full" style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: 48 }}>
+          <div className="flex flex-col md:flex-row gap-12">
+            <div style={{ flex: "0 0 auto", width: "100%", maxWidth: 280 }}>
+              <h2 className="font-display text-3xl text-white mb-3" style={{ letterSpacing: 1 }}>
+                The Architecture<br />of a Show
+              </h2>
+              <p className="font-sans text-sm leading-relaxed" style={{ fontWeight: 300, color: "rgba(255,255,255,0.38)" }}>
+                We don't just guess. We analyze millions of historical data points to build the definitive roadmap for your night.
+              </p>
+            </div>
+            <div style={{ flex: 1, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "32px 40px" }}>
+              {FEATURES.map(({ label, desc, Icon, color }) => (
+                <div key={label}>
+                  <div
+                    className="inline-flex mb-4 p-3 rounded-2xl transition-colors duration-300"
+                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
+                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = color + "44"; }}
+                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.07)"; }}>
+                    <Icon style={{ width: 20, height: 20, color: color + "cc" }} />
+                  </div>
+                  <h3 className="font-display text-xl text-white mb-1.5" style={{ letterSpacing: 1 }}>{label}</h3>
+                  <p className="font-sans text-sm leading-relaxed" style={{ fontWeight: 300, color: "rgba(255,255,255,0.38)" }}>{desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* === TICKER TAPE === */}
-      <div className="relative z-10 border-t border-white/[0.05] overflow-hidden"
-        style={{ background: "rgba(245,166,35,0.04)" }}>
-        <div className="ticker-inner flex gap-0 py-2.5 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground/40">
+      {/* === TICKER TAPE: amber bar, Bebas Neue bold text === */}
+      <div className="relative overflow-hidden" style={{ zIndex: 10, background: "#F5A623", borderTop: "2px solid #FF6B35" }}>
+        <div className="hybrid-ticker flex py-2" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 26, letterSpacing: 3, color: "#08080F" }}>
           {[TICKER, TICKER].map((t, i) => (
-            <span key={i} className="whitespace-nowrap px-0">{t}</span>
+            <span key={i} className="whitespace-nowrap">{t}</span>
           ))}
         </div>
       </div>
