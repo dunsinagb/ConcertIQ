@@ -1,0 +1,58 @@
+Getting Started
+Start exploring the JamBase Concert Data API with a free 14-day trial. No credit card required.
+Quick Start
+Get up and running in three steps.
+1
+Get Your Key
+Start a free trial or a paid plan for immediate access to the API.
+
+2
+Authenticate
+Add your API key as a Bearer token in the Authorization header.
+
+3
+Make Requests
+Query events, artists, and venues. See sample requests to learn how.
+
+Your First Request
+Fetch upcoming events in the New York metro area.
+GET /v3/events
+Fetch upcoming events in the New York metro area
+Request
+Response
+cURL
+Python
+JavaScript
+PHP
+
+curl -X GET "https://api.data.jambase.com/v3/events?geoMetroId=jambase:1" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Accept: application/json" \
+  -H "User-Agent: JamBaseData-Sandbox/1.0"
+Replace YOUR_API_KEY with your actual API key. The geoMetroId parameter filters events by metropolitan area. Use the Search Cities endpoint to find metro IDs.
+
+Documentation
+Learn how to work with the JamBase Concert Data API.
+Migrating from v1	
+Authentication	API key authentication via Bearer token header
+Attribution	Required attribution and linking when displaying JamBase data
+Rate Limits	Per-minute rate limits and monthly quotas by plan
+Pagination	Navigating paginated results with page and perPage
+Error Handling	Error response format and common error codes
+Historical Data	Accessing past events for analytics and research
+Search	Keyword search across events, artists, and venues by name
+Bulk Ingest & Delta Sync	Seeding a local cache and keeping it fresh with dateModifiedFrom delta syncs
+Deleted Items	Detecting catalog removals via inline tombstones on the delta loop
+Reverse ID Lookup	Reverse-lookup a JBD event / artist / venue / stream from a Spotify, Ticketmaster, MusicBrainz, or SeatGeek ID
+MCP for AI Agents	
+Resources
+Tools and references to help you build.
+Collection & Spec	
+Sample Requests	Copy-paste examples for common use cases
+Request Builder	Interactive tool to build and test requests
+v1 Legacy Reference	
+Contact Us	Get help from our team
+Wiring this up with a coding agent?
+See the Agentic Developer Guide — paste one prompt into Cursor, Claude Code, Windsurf, or Replit Agent and your agent scaffolds env, auth, Hello World, paginated bulk seed, and the dateModifiedFrom delta loop on the first run.
+Migrating from v1?
+See the v1 → v3 migration quickstart — three small changes (origin, Authorization header, new key) and you're done.
