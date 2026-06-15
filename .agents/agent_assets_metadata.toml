@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "MEVnIm1CxYP_sEnGYMNAR"
+uri = "file://artifacts/mockup-sandbox/public/images/premium-bg.png"
+type = "image"
+title = "Abstract dark concert hall bokeh lights"
+
+[[generated]]
+id = "CjM5MFpaFxuVyiupM6MOW"
+uri = "file://artifacts/mockup-sandbox/public/images/concert-bg.png"
+type = "image"
+title = "Concert stage background image"
