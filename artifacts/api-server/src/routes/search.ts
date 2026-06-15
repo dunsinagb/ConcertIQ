@@ -1,11 +1,18 @@
 import { Router, type IRouter } from "express";
-import { getArtistTopTracks } from "../services/musixmatch.js";
+import { getArtistTopTracks, suggestArtists } from "../services/musixmatch.js";
 import { searchArtist, getUpcomingShows, getRecentSetlists, predictSetlist } from "../services/jambase.js";
 import { analyzeTrack } from "../services/cyanite.js";
 import { getTrackStats } from "../services/songstats.js";
 import { recordSearch } from "./session.js";
 
 const router: IRouter = Router();
+
+router.get("/suggest", async (req, res): Promise<void> => {
+  const q = (req.query.q as string || "").trim();
+  if (!q || q.length < 2) { res.json({ artists: [] }); return; }
+  const artists = await suggestArtists(q, 7);
+  res.json({ artists });
+});
 
 const MOODS = ["Euphoric", "Energetic", "Defiant", "Melancholic", "Dreamy", "Dark", "Haunting", "Uplifting", "Expressive"];
 

@@ -128,6 +128,45 @@ const MOCK_LYRICS: Array<Array<{ milliseconds: number; text: string }>> = [
   ],
 ];
 
+const POPULAR_ARTISTS = [
+  "Taylor Swift", "Billie Eilish", "The Weeknd", "Kendrick Lamar", "Coldplay",
+  "Arctic Monkeys", "Olivia Rodrigo", "Harry Styles", "Bad Bunny", "Radiohead",
+  "Drake", "Beyoncé", "Ariana Grande", "Ed Sheeran", "Post Malone",
+  "Dua Lipa", "The Beatles", "Eminem", "Rihanna", "Justin Bieber",
+  "Lady Gaga", "Bruno Mars", "Adele", "Kanye West", "SZA",
+  "Frank Ocean", "Tyler the Creator", "Lana Del Rey", "Doja Cat", "Sabrina Carpenter",
+  "Chappell Roan", "Gracie Abrams", "Paramore", "Tame Impala", "Mac Miller",
+];
+
+export async function suggestArtists(query: string, limit = 7): Promise<string[]> {
+  const q = query.toLowerCase().trim();
+  if (!KEY) {
+    return POPULAR_ARTISTS.filter(a => a.toLowerCase().includes(q)).slice(0, limit);
+  }
+  try {
+    const url = `${BASE}/track.search?q_artist=${encodeURIComponent(query)}&page_size=20&s_track_rating=desc&apikey=${KEY}`;
+    const res = await fetch(url);
+    const data = await res.json() as any;
+    const tracks: any[] = data?.message?.body?.track_list || [];
+    const seen = new Set<string>();
+    const starts: string[] = [];
+    const contains: string[] = [];
+    for (const { track } of tracks) {
+      const name: string = track?.artist_name || "";
+      // Skip featuring/collab strings
+      if (!name || /feat\.|ft\.|&|,/.test(name)) continue;
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (key.startsWith(q)) starts.push(name);
+      else if (key.includes(q)) contains.push(name);
+    }
+    return [...starts, ...contains].slice(0, limit);
+  } catch {
+    return POPULAR_ARTISTS.filter(a => a.toLowerCase().includes(q)).slice(0, limit);
+  }
+}
+
 export async function searchTrack(artist: string, title: string) {
   if (!KEY) return null;
   try {
