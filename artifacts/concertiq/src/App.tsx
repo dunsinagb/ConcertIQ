@@ -9,6 +9,7 @@ import Results from "@/pages/Results";
 import SongPrep from "@/pages/SongPrep";
 import CheatSheet from "@/pages/CheatSheet";
 import { SearchProvider } from "@/context/SearchContext";
+import { PrepProvider } from "@/context/PrepContext";
 
 const queryClient = new QueryClient();
 
@@ -26,10 +27,7 @@ function Router() {
 
 function App() {
   useEffect(() => {
-    // Force dark mode
     document.documentElement.classList.add("dark");
-    
-    // Initialize session
     if (!localStorage.getItem("ciq_session")) {
       localStorage.setItem("ciq_session", crypto.randomUUID());
     }
@@ -39,9 +37,11 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <SearchProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
+          <PrepProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+          </PrepProvider>
         </SearchProvider>
         <Toaster />
       </TooltipProvider>

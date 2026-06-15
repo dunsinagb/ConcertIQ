@@ -1,25 +1,25 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
-import { Search, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { PartnerBadge } from "@/components/PartnerBadge";
-import { LoadingSequence } from "@/components/LoadingSequence";
+import { Search, Loader2, ArrowRight } from "lucide-react";
 import { useSearchArtist } from "@workspace/api-client-react";
 import { useSearchContext } from "@/context/SearchContext";
 import { useToast } from "@/hooks/use-toast";
+import { LoadingSequence } from "@/components/LoadingSequence";
 
-const ARTISTS = [
-  { name: "Taylor Swift",    emoji: "🌟" },
-  { name: "Billie Eilish",   emoji: "🖤" },
-  { name: "The Weeknd",      emoji: "🌙" },
-  { name: "Kendrick Lamar",  emoji: "🎤" },
-  { name: "Coldplay",        emoji: "💛" },
-  { name: "Arctic Monkeys",  emoji: "🎸" },
-  { name: "Olivia Rodrigo",  emoji: "💔" },
-  { name: "Harry Styles",    emoji: "🌈" },
-  { name: "Bad Bunny",       emoji: "🐰" },
-  { name: "Radiohead",       emoji: "👁" },
+const LINEUP = [
+  { name: "Taylor Swift",    color: "#FF2D78", emoji: "🌟" },
+  { name: "Billie Eilish",   color: "#8B5CF6", emoji: "🖤" },
+  { name: "The Weeknd",      color: "#06B6D4", emoji: "🌙" },
+  { name: "Kendrick Lamar",  color: "#EF4444", emoji: "🎤" },
+  { name: "Coldplay",        color: "#F5A623", emoji: "💛" },
+  { name: "Arctic Monkeys",  color: "#00D4AA", emoji: "🎸" },
+  { name: "Olivia Rodrigo",  color: "#FF2D78", emoji: "💔" },
+  { name: "Harry Styles",    color: "#A855F7", emoji: "🌈" },
+  { name: "Bad Bunny",       color: "#F5A623", emoji: "🐰" },
+  { name: "Radiohead",       color: "#3B82F6", emoji: "👁" },
 ];
+
+const TICKER = "PREDICT YOUR SETLIST · SYNC YOUR LYRICS · MAP THE ENERGY · OWN THE NIGHT · KNOW EVERY WORD · FEEL THE ARC · SUPERFAN MODE · ";
 
 export default function Home() {
   const [artist, setArtist] = useState("");
@@ -43,11 +43,8 @@ export default function Home() {
       setSuggestions(data.artists || []);
       setShowDrop((data.artists || []).length > 0);
       setActiveIdx(-1);
-    } catch {
-      setSuggestions([]);
-    } finally {
-      setFetching(false);
-    }
+    } catch { setSuggestions([]); }
+    finally { setFetching(false); }
   }, []);
 
   useEffect(() => {
@@ -57,186 +54,213 @@ export default function Home() {
   }, [artist, fetchSuggestions]);
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setShowDrop(false);
-      }
+    const h = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setShowDrop(false);
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
   }, []);
 
-  const pickSuggestion = (name: string) => {
-    setArtist(name);
-    setShowDrop(false);
-    setSuggestions([]);
-  };
+  const pickSuggestion = (name: string) => { setArtist(name); setShowDrop(false); setSuggestions([]); };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!showDrop || suggestions.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIdx(i => Math.min(i + 1, suggestions.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIdx(i => Math.max(i - 1, -1));
-    } else if (e.key === "Enter" && activeIdx >= 0) {
-      e.preventDefault();
-      pickSuggestion(suggestions[activeIdx]);
-    } else if (e.key === "Escape") {
-      setShowDrop(false);
-    }
+    if (!showDrop || !suggestions.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setActiveIdx(i => Math.min(i + 1, suggestions.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActiveIdx(i => Math.max(i - 1, -1)); }
+    else if (e.key === "Enter" && activeIdx >= 0) { e.preventDefault(); pickSuggestion(suggestions[activeIdx]); }
+    else if (e.key === "Escape") setShowDrop(false);
   };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const name = activeIdx >= 0 && suggestions[activeIdx] ? suggestions[activeIdx] : artist;
+    const name = (activeIdx >= 0 && suggestions[activeIdx]) ? suggestions[activeIdx] : artist;
     if (!name.trim()) return;
     setShowDrop(false);
     searchArtist.mutate(
       { data: { artist: name.trim() } },
       {
-        onSuccess: (data) => { setSearchResult(data); setTimeout(() => setLocation("/results"), 500); },
+        onSuccess: (data) => { setSearchResult(data); setTimeout(() => setLocation("/results"), 400); },
         onError: () => toast({ title: "Search Failed", description: "Could not find artist or predict setlist.", variant: "destructive" }),
       }
     );
   };
 
+  if (searchArtist.isPending) return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <LoadingSequence />
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
 
-      {/* Animated concert-light orbs */}
-      <div className="orb-1 absolute rounded-full pointer-events-none"
-        style={{ width: 700, height: 700, background: "radial-gradient(circle, #F5A623 0%, transparent 70%)", opacity: 0.07, filter: "blur(80px)", top: "30%", left: "45%", transform: "translate(-50%,-50%)" }} />
-      <div className="orb-2 absolute rounded-full pointer-events-none"
-        style={{ width: 600, height: 600, background: "radial-gradient(circle, #8B5CF6 0%, transparent 70%)", opacity: 0.06, filter: "blur(100px)", top: "65%", left: "70%", transform: "translate(-50%,-50%)" }} />
-      <div className="orb-3 absolute rounded-full pointer-events-none"
-        style={{ width: 500, height: 500, background: "radial-gradient(circle, #06B6D4 0%, transparent 70%)", opacity: 0.05, filter: "blur(90px)", top: "75%", left: "20%", transform: "translate(-50%,-50%)" }} />
+      {/* === SPOTLIGHT BEAMS === */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        {/* Left beam */}
+        <div className="spotlight-1 absolute"
+          style={{
+            left: "15%", top: "-10%",
+            width: 180, height: "70vh",
+            background: "linear-gradient(180deg, rgba(245,166,35,0.18) 0%, transparent 100%)",
+            transformOrigin: "top center",
+            clipPath: "polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%)",
+          }} />
+        <div className="spotlight-2 absolute"
+          style={{
+            left: "50%", top: "-10%",
+            width: 220, height: "65vh",
+            background: "linear-gradient(180deg, rgba(139,92,246,0.14) 0%, transparent 100%)",
+            transformOrigin: "top center",
+            clipPath: "polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%)",
+          }} />
+        <div className="spotlight-3 absolute"
+          style={{
+            left: "78%", top: "-10%",
+            width: 160, height: "60vh",
+            background: "linear-gradient(180deg, rgba(6,182,212,0.12) 0%, transparent 100%)",
+            transformOrigin: "top center",
+            clipPath: "polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%)",
+          }} />
+        {/* Stage floor glow */}
+        <div className="absolute bottom-0 left-0 right-0 h-48"
+          style={{ background: "linear-gradient(0deg, rgba(245,166,35,0.04) 0%, transparent 100%)" }} />
+      </div>
 
-      {/* Subtle grid overlay */}
-      <div className="absolute inset-0 pointer-events-none opacity-[0.015]"
-        style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.3) 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
+      {/* === MAIN CONTENT === */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 pt-12 pb-4">
 
-      <div className="z-10 w-full max-w-2xl text-center space-y-10">
+        {/* Top label */}
+        <div className="font-mono text-[10px] uppercase tracking-[0.4em] text-muted-foreground/50 mb-8 flex items-center gap-3">
+          <span className="w-8 h-px bg-muted-foreground/20" />
+          DOORS OPEN · ALL AGES · GENERAL ADMISSION
+          <span className="w-8 h-px bg-muted-foreground/20" />
+        </div>
 
-        {/* Logo */}
-        <div className="space-y-2">
-          <div className="inline-flex items-baseline gap-0">
-            <span className="font-display text-[86px] md:text-[104px] leading-none text-white tracking-wider drop-shadow-[0_2px_40px_rgba(0,0,0,0.8)]">
+        {/* === LOGO === */}
+        <div className="text-center mb-2">
+          <div className="inline-flex items-baseline">
+            <span className="font-display text-[88px] md:text-[120px] leading-none text-white tracking-wider neon-amber"
+              style={{ textShadow: "0 0 80px rgba(245,166,35,0.2)" }}>
               CONCERT
             </span>
-            <span className="font-display text-[86px] md:text-[104px] leading-none tracking-wider gradient-text drop-shadow-[0_0_30px_rgba(245,166,35,0.4)]">
+            <span className="font-display text-[88px] md:text-[120px] leading-none tracking-wider gradient-text"
+              style={{ filter: "drop-shadow(0 0 20px rgba(245,166,35,0.4))" }}>
               IQ
             </span>
           </div>
-          <p className="text-muted-foreground font-mono tracking-[0.3em] uppercase text-xs">
+          <p className="font-mono text-[11px] tracking-[0.45em] uppercase text-muted-foreground/60 mt-1">
             The Backstage Pass You Never Had
           </p>
         </div>
 
-        {!searchArtist.isPending ? (
-          <div className="space-y-8">
-            {/* Search bar with autocomplete */}
-            <form onSubmit={handleSearch}>
-              <div ref={containerRef} className="relative max-w-xl mx-auto group">
-                {/* Glow ring */}
-                <div className="absolute -inset-0.5 rounded-xl bg-gradient-to-r from-primary/30 via-purple-500/20 to-primary/30 opacity-0 group-focus-within:opacity-100 blur-sm transition-opacity duration-300 pointer-events-none" />
+        {/* Ruled divider */}
+        <div className="w-full max-w-xl mb-8 mt-6">
+          <div className="ruled-divider" />
+        </div>
 
-                {/* Input */}
-                <div className="relative flex items-center bg-card border border-white/10 rounded-xl overflow-visible group-focus-within:border-primary/40 transition-colors shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
-                  style={{ borderRadius: showDrop ? "0.75rem 0.75rem 0 0" : undefined }}>
-                  <Search className="absolute left-5 text-muted-foreground w-5 h-5 pointer-events-none" />
-                  {fetching && <Loader2 className="absolute right-32 w-4 h-4 text-muted-foreground/50 animate-spin" />}
-                  <input
-                    value={artist}
-                    onChange={(e) => setArtist(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    onFocus={() => suggestions.length > 0 && setShowDrop(true)}
-                    placeholder="Enter an artist name..."
-                    autoComplete="off"
-                    className="flex-1 h-16 pl-14 pr-4 bg-transparent text-xl font-display tracking-wide placeholder:font-sans placeholder:text-muted-foreground/50 placeholder:text-base placeholder:tracking-normal text-foreground outline-none"
-                  />
-                  <Button type="submit" className="m-2 h-12 px-8 text-base font-display tracking-widest rounded-lg shrink-0">
-                    PREP
-                  </Button>
-                </div>
+        {/* === SEARCH BAR === */}
+        <form onSubmit={handleSearch} className="w-full max-w-xl mb-8">
+          <div ref={containerRef} className="relative group">
 
-                {/* Dropdown */}
-                {showDrop && suggestions.length > 0 && (
-                  <div
-                    className="absolute left-0 right-0 top-full z-50 overflow-hidden"
+            {/* Glow ring */}
+            <div className="absolute -inset-0.5 rounded-xl opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none blur-sm"
+              style={{ background: "linear-gradient(90deg, #F5A623, #FF2D78, #8B5CF6, #F5A623)", backgroundSize: "200% 100%", animation: "gradient-shift 3s linear infinite" }} />
+
+            <div className="relative flex items-center rounded-xl overflow-visible"
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: showDrop ? "0.75rem 0.75rem 0 0" : undefined,
+              }}>
+              <Search className="absolute left-5 w-5 h-5 text-muted-foreground/50 pointer-events-none" />
+              {fetching && <Loader2 className="absolute right-32 w-4 h-4 text-muted-foreground/30 animate-spin" />}
+              <input
+                value={artist}
+                onChange={e => setArtist(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => suggestions.length > 0 && setShowDrop(true)}
+                placeholder="Who's playing tonight?"
+                autoComplete="off"
+                className="flex-1 h-[60px] pl-14 pr-4 bg-transparent font-display text-2xl tracking-wide placeholder:font-sans placeholder:text-base placeholder:tracking-normal placeholder:text-muted-foreground/40 text-foreground outline-none"
+              />
+              <button type="submit"
+                className="m-2 h-11 px-6 rounded-lg font-display tracking-widest text-base flex items-center gap-2 transition-all duration-200 hover:gap-3"
+                style={{ background: "linear-gradient(135deg, #F5A623, #FF6B35)", color: "#08080F", boxShadow: "0 0 20px rgba(245,166,35,0.3)" }}>
+                SCAN <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Dropdown */}
+            {showDrop && suggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-full z-50 overflow-hidden"
+                style={{
+                  background: "#0c0c18",
+                  border: "1px solid rgba(245,166,35,0.15)",
+                  borderTop: "none",
+                  borderRadius: "0 0 0.75rem 0.75rem",
+                  boxShadow: "0 20px 40px rgba(0,0,0,0.7)",
+                }}>
+                {suggestions.map((name, i) => (
+                  <button key={name} type="button"
+                    onMouseDown={e => { e.preventDefault(); pickSuggestion(name); }}
+                    onMouseEnter={() => setActiveIdx(i)}
+                    className="w-full flex items-center gap-3 px-5 py-3 text-left transition-colors"
                     style={{
-                      background: "#0e0e1c",
-                      border: "1px solid rgba(255,255,255,0.1)",
-                      borderTop: "1px solid rgba(245,166,35,0.2)",
-                      borderRadius: "0 0 0.75rem 0.75rem",
-                      boxShadow: "0 16px 40px rgba(0,0,0,0.6)",
-                    }}
-                  >
-                    {suggestions.map((name, i) => (
-                      <button
-                        key={name}
-                        type="button"
-                        onMouseDown={(e) => { e.preventDefault(); pickSuggestion(name); }}
-                        onMouseEnter={() => setActiveIdx(i)}
-                        className="w-full flex items-center gap-3 px-5 py-3 text-left transition-colors duration-100"
-                        style={{
-                          background: i === activeIdx ? "rgba(245,166,35,0.1)" : "transparent",
-                          borderBottom: i < suggestions.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
-                        }}
-                      >
-                        <Search className="w-3.5 h-3.5 text-muted-foreground/40 shrink-0" />
-                        <span
-                          className="font-sans text-sm"
-                          style={{ color: i === activeIdx ? "#F5A623" : "rgba(255,255,255,0.8)" }}
-                        >
-                          {name}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </form>
-
-            {/* Artist chips */}
-            <div>
-              <p className="text-[10px] text-muted-foreground/60 font-mono uppercase tracking-[0.25em] mb-4">
-                — trending tonight —
-              </p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {ARTISTS.map(({ name, emoji }) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => { setArtist(name); setShowDrop(false); }}
-                    className="group flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-sans bg-white/[0.04] border border-white/[0.08] text-muted-foreground hover:text-white hover:border-primary/40 hover:bg-primary/[0.08] transition-all duration-200 hover:shadow-[0_0_12px_rgba(245,166,35,0.15)]"
-                  >
-                    <span className="text-xs">{emoji}</span>
-                    {name}
+                      background: i === activeIdx ? "rgba(245,166,35,0.08)" : "transparent",
+                      borderBottom: i < suggestions.length - 1 ? "1px solid rgba(255,255,255,0.04)" : "none",
+                    }}>
+                    <Search className="w-3 h-3 text-muted-foreground/30 shrink-0" />
+                    <span className="font-sans text-sm" style={{ color: i === activeIdx ? "#F5A623" : "rgba(255,255,255,0.75)" }}>
+                      {name}
+                    </span>
                   </button>
                 ))}
               </div>
-            </div>
-
-            {/* Partner badges */}
-            <div className="pt-4 border-t border-white/[0.06]">
-              <p className="text-[10px] text-muted-foreground/40 font-mono uppercase tracking-[0.25em] mb-4">
-                Powered by Musicathon Intelligence
-              </p>
-              <div className="flex flex-wrap justify-center gap-2.5 opacity-50 hover:opacity-100 transition-opacity duration-300">
-                <PartnerBadge partner="Musixmatch" />
-                <PartnerBadge partner="JamBase" />
-                <PartnerBadge partner="Cyanite" />
-                <PartnerBadge partner="Songstats" />
-                <PartnerBadge partner="ElevenLabs" />
-                <PartnerBadge partner="LALAL" />
-              </div>
-            </div>
+            )}
           </div>
-        ) : (
-          <LoadingSequence />
-        )}
+        </form>
+
+        {/* === TONIGHT'S LINEUP === */}
+        <div className="w-full max-w-xl">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="ruled-divider flex-1" />
+            <span className="font-mono text-[9px] uppercase tracking-[0.35em] text-muted-foreground/50">Tonight's Lineup</span>
+            <div className="ruled-divider flex-1" />
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-2">
+            {LINEUP.map(({ name, color, emoji }) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => { setArtist(name); setShowDrop(false); }}
+                className="group flex items-center gap-2 px-3.5 py-2 rounded-full font-sans text-sm transition-all duration-200 hover:scale-105"
+                style={{
+                  background: `${color}0f`,
+                  border: `1px solid ${color}30`,
+                  color: "rgba(255,255,255,0.65)",
+                  boxShadow: `0 0 0 0 ${color}`,
+                }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = `0 0 14px ${color}30`; (e.currentTarget as HTMLElement).style.color = color; (e.currentTarget as HTMLElement).style.borderColor = `${color}66`; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = "none"; (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.65)"; (e.currentTarget as HTMLElement).style.borderColor = `${color}30`; }}
+              >
+                <span className="text-xs">{emoji}</span>
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* === TICKER TAPE === */}
+      <div className="relative z-10 border-t border-white/[0.05] overflow-hidden"
+        style={{ background: "rgba(245,166,35,0.04)" }}>
+        <div className="ticker-inner flex gap-0 py-2.5 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground/40">
+          {/* doubled for seamless loop */}
+          {[TICKER, TICKER].map((t, i) => (
+            <span key={i} className="whitespace-nowrap px-0">{t}</span>
+          ))}
+        </div>
       </div>
     </div>
   );
