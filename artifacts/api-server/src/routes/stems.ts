@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { getStemUrl } from "../services/lalal.js";
 import { getItunesPreviewUrl } from "../services/itunes.js";
+import { getCached, setCached } from "../services/stems-cache.js";
 
 const router: IRouter = Router();
 
@@ -13,6 +14,15 @@ router.post("/stems", async (req, res): Promise<void> => {
   }
 
   try {
+    // Check cache first (only when artist+title are known)
+    if (artist && title) {
+      const cached = getCached(artist, title);
+      if (cached) {
+        res.json(cached);
+        return;
+      }
+    }
+
     // Resolve an audio URL — use provided URL first, otherwise iTunes lookup
     let audioUrl: string | null = trackPreviewUrl || null;
     if (!audioUrl && artist && title) {
@@ -27,6 +37,12 @@ router.post("/stems", async (req, res): Promise<void> => {
     console.info(`[stems] Found preview for "${title}", uploading to LALAL.AI…`);
 
     const { vocalUrl, instrumentalUrl } = await getStemUrl(audioUrl);
+
+    // Cache the result whenever we have an artist+title key
+    if (artist && title) {
+      setCached(artist, title, vocalUrl, instrumentalUrl);
+    }
+
     res.json({ vocalUrl, instrumentalUrl });
   } catch {
     res.status(500).json({ error: "Stem unavailable", vocalUrl: null, instrumentalUrl: null });
