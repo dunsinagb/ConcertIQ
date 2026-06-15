@@ -160,21 +160,38 @@ export async function getSyncedLyrics(trackId: string) {
   if (!KEY) {
     return generateMockLyrics(trackId);
   }
+  // Try word-level richsync first (most precise)
   try {
-    const url = `${BASE}/track.subtitle.get?track_id=${trackId}&subtitle_format=lrc&apikey=${KEY}`;
-    const res = await fetch(url);
-    const data = await res.json() as any;
-    const raw = data?.message?.body?.subtitle?.subtitle_body;
-    if (!raw) return generateMockLyrics(trackId);
-    return raw.split("\n").map((line: string) => {
-      const match = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
-      if (!match) return null;
-      const ms = (parseInt(match[1]) * 60 + parseFloat(match[2])) * 1000;
-      return { milliseconds: Math.round(ms), text: match[3].trim() };
-    }).filter(Boolean);
-  } catch {
-    return generateMockLyrics(trackId);
-  }
+    const rsUrl = `${BASE}/track.richsync.get?track_id=${trackId}&apikey=${KEY}`;
+    const rsRes = await fetch(rsUrl);
+    const rsData = await rsRes.json() as any;
+    const rsBody = rsData?.message?.body?.richsync?.richsync_body;
+    if (rsBody) {
+      const lines = JSON.parse(rsBody) as Array<{ ts: number; te: number; x: string }>;
+      if (lines.length > 0) {
+        return lines.map(l => ({ milliseconds: Math.round(l.ts * 1000), text: l.x.trim() }));
+      }
+    }
+  } catch { /* fall through to subtitle */ }
+
+  // Fall back to line-level subtitle (LRC format)
+  try {
+    const subUrl = `${BASE}/track.subtitle.get?track_id=${trackId}&subtitle_format=lrc&apikey=${KEY}`;
+    const subRes = await fetch(subUrl);
+    const subData = await subRes.json() as any;
+    const raw = subData?.message?.body?.subtitle?.subtitle_body;
+    if (raw) {
+      const lines = raw.split("\n").map((line: string) => {
+        const match = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
+        if (!match) return null;
+        const ms = (parseInt(match[1]) * 60 + parseFloat(match[2])) * 1000;
+        return { milliseconds: Math.round(ms), text: match[3].trim() };
+      }).filter(Boolean);
+      if (lines.length > 0) return lines;
+    }
+  } catch { /* fall through to mock */ }
+
+  return generateMockLyrics(trackId);
 }
 
 export async function getTrackSnippet(trackId: string) {
