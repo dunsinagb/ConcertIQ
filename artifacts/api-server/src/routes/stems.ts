@@ -24,10 +24,10 @@ router.post("/stems", async (req, res): Promise<void> => {
       return;
     }
 
-    const { vocalUrl } = await getStemUrl(audioUrl);
-    res.json({ vocalUrl });
+    const { vocalUrl, instrumentalUrl } = await getStemUrl(audioUrl);
+    res.json({ vocalUrl, instrumentalUrl });
   } catch {
-    res.status(500).json({ error: "Stem unavailable", vocalUrl: null });
+    res.status(500).json({ error: "Stem unavailable", vocalUrl: null, instrumentalUrl: null });
   }
 });
 

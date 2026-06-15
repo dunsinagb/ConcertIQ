@@ -265,6 +265,7 @@ export default function SongPrep() {
           lines={lyricsData?.lines || []}
           songTitle={song.title}
           artist={searchResult.artist.name}
+          title={song.title}
           color={color}
           spotifyUrl={spotifyUrl}
           onClose={() => setKaraokeOpen(false)}

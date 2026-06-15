@@ -104,6 +104,8 @@ export interface StemInput {
 export interface StemResult {
   /** @nullable */
   vocalUrl?: string | null;
+  /** @nullable */
+  instrumentalUrl?: string | null;
 }
 
 export interface ApiError {
