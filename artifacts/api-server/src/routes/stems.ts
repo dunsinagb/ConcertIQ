@@ -43,7 +43,11 @@ router.post("/stems", async (req, res): Promise<void> => {
       setCached(artist, title, vocalUrl, instrumentalUrl);
     }
 
-    res.json({ vocalUrl, instrumentalUrl });
+    // Proxy URLs through our server to avoid CORS issues in the browser
+    const proxy = (url: string | null) =>
+      url ? `/api/audio?url=${encodeURIComponent(url)}` : null;
+
+    res.json({ vocalUrl: proxy(vocalUrl), instrumentalUrl: proxy(instrumentalUrl) });
   } catch {
     res.status(500).json({ error: "Stem unavailable", vocalUrl: null, instrumentalUrl: null });
   }
