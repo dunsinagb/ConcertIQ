@@ -78,9 +78,9 @@ router.post("/search", async (req, res): Promise<void> => {
       let mood = getConsistentMockMood(song.title);
       let streams = getConsistentMockStreams(song.title);
 
-      // Try Cyanite if we have a spotify ID
+      // Try Cyanite if we have a spotify ID and API key
       const spotifyId = track?.track_spotify_id || null;
-      if (spotifyId) {
+      if (spotifyId && process.env.CYANITE_API_KEY) {
         try {
           const analysis = await analyzeTrack(spotifyId);
           energy = analysis.energy;
@@ -89,9 +89,9 @@ router.post("/search", async (req, res): Promise<void> => {
         } catch { /* use defaults */ }
       }
 
-      // Try Songstats if we have an ISRC
+      // Try Songstats if we have an ISRC and API key
       const isrc = track?.track_isrc || null;
-      if (isrc) {
+      if (isrc && process.env.SONGSTATS_API_KEY) {
         try {
           const stats = await getTrackStats(isrc);
           streams = stats.streams;
