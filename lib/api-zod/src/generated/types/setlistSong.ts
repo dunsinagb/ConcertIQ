@@ -18,4 +18,5 @@ export interface SetlistSong {
   durationMs?: number | null;
   /** @nullable */
   spotifyId?: string | null;
+  mustKnow?: boolean;
 }

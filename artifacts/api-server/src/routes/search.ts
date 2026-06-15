@@ -73,6 +73,10 @@ router.post("/search", async (req, res): Promise<void> => {
   // Step 3: Predict setlist
   const predicted = predictSetlist(recentSetlists, topTracks, 8);
 
+  // Determine "Must Know" — top 3 by probability (or first 3 if no probability data)
+  const sorted = [...predicted].sort((a, b) => (b.probability || 0) - (a.probability || 0));
+  const mustKnowTitles = new Set(sorted.slice(0, 3).map(s => s.title.toLowerCase()));
+
   // Step 4: Enrich each song with Cyanite mood/energy + Songstats streams
   const enrichedSetlist = await Promise.allSettled(
     predicted.map(async (song, index) => {
@@ -115,6 +119,7 @@ router.post("/search", async (req, res): Promise<void> => {
         streams,
         durationMs: track?.track_length ? track.track_length * 1000 : null,
         spotifyId,
+        mustKnow: mustKnowTitles.has(song.title.toLowerCase()),
       };
     })
   );
@@ -148,6 +153,7 @@ router.post("/search", async (req, res): Promise<void> => {
     artist: artistInfo,
     setlist,
     moodArc,
+    upcomingShows,
     sources,
   });
 });

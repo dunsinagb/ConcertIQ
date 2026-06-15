@@ -10,6 +10,8 @@ export interface ShowInfo {
   /** @nullable */
   date?: string | null;
   /** @nullable */
+  rawDate?: string | null;
+  /** @nullable */
   venue?: string | null;
   /** @nullable */
   city?: string | null;

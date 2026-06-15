@@ -31,6 +31,7 @@ export interface SetlistSong {
   durationMs?: number | null;
   /** @nullable */
   spotifyId?: string | null;
+  mustKnow?: boolean;
 }
 
 export interface MoodPoint {
@@ -43,6 +44,8 @@ export interface MoodPoint {
 export interface ShowInfo {
   /** @nullable */
   date?: string | null;
+  /** @nullable */
+  rawDate?: string | null;
   /** @nullable */
   venue?: string | null;
   /** @nullable */
@@ -62,6 +65,7 @@ export interface SearchResult {
   artist: ArtistInfo;
   setlist: SetlistSong[];
   moodArc: MoodPoint[];
+  upcomingShows?: ShowInfo[];
   sources: string[];
 }
 

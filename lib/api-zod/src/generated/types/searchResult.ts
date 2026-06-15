@@ -8,10 +8,12 @@
 import type { ArtistInfo } from './artistInfo';
 import type { MoodPoint } from './moodPoint';
 import type { SetlistSong } from './setlistSong';
+import type { ShowInfo } from './showInfo';
 
 export interface SearchResult {
   artist: ArtistInfo;
   setlist: SetlistSong[];
   moodArc: MoodPoint[];
+  upcomingShows?: ShowInfo[];
   sources: string[];
 }

@@ -17,11 +17,18 @@ export async function getUpcomingShows(artistId: string) {
   try {
     const res = await fetch(`${BASE}/events?artistId=${artistId}&eventType=concert&isCanceled=false&apikey=${KEY}`);
     const data = await res.json() as any;
-    return data?.events?.slice(0, 5).map((e: any) => ({
-      date: e.startDate,
-      venue: e.location?.name || null,
-      city: e.location?.address?.addressLocality || null,
-    })) || [];
+    return (data?.events || []).slice(0, 8).map((e: any) => {
+      const rawDate: string | null = e.startDate || null;
+      return {
+        rawDate,
+        date: rawDate
+          ? new Date(rawDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+          : null,
+        venue: e.location?.name || e.name || null,
+        city: e.location?.address?.addressLocality || null,
+        country: e.location?.address?.addressCountry || null,
+      };
+    });
   } catch {
     return [];
   }

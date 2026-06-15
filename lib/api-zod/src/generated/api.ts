@@ -47,6 +47,7 @@ export const SearchArtistResponse = zod.object({
   "image": zod.string().nullish(),
   "nextShow": zod.object({
   "date": zod.string().nullish(),
+  "rawDate": zod.string().nullish(),
   "venue": zod.string().nullish(),
   "city": zod.string().nullish()
 }).optional()
@@ -59,7 +60,8 @@ export const SearchArtistResponse = zod.object({
   "mood": zod.string(),
   "streams": zod.string().optional(),
   "durationMs": zod.number().nullish(),
-  "spotifyId": zod.string().nullish()
+  "spotifyId": zod.string().nullish(),
+  "mustKnow": zod.boolean().optional()
 })),
   "moodArc": zod.array(zod.object({
   "position": zod.number(),
@@ -67,6 +69,12 @@ export const SearchArtistResponse = zod.object({
   "label": zod.string(),
   "mood": zod.string().optional()
 })),
+  "upcomingShows": zod.array(zod.object({
+  "date": zod.string().nullish(),
+  "rawDate": zod.string().nullish(),
+  "venue": zod.string().nullish(),
+  "city": zod.string().nullish()
+})).optional(),
   "sources": zod.array(zod.string())
 })
 
