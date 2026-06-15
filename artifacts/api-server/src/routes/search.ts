@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { getArtistTopTracks, suggestArtists } from "../services/musixmatch.js";
-import { searchArtist, getUpcomingShows, getRecentSetlists, predictSetlist } from "../services/jambase.js";
+import { searchArtist, getRecentSetlists, predictSetlist } from "../services/jambase.js";
+import { getUpcomingShows as getBandsintownShows } from "../services/bandsintown.js";
 import { analyzeTrack } from "../services/cyanite.js";
 import { getTrackStats } from "../services/songstats.js";
 import { recordSearch } from "./session.js";
@@ -50,24 +51,22 @@ router.post("/search", async (req, res): Promise<void> => {
 
   const sources: string[] = [];
 
-  // Step 1: Fetch artist data and top tracks in parallel
-  const [jambaseArtist, topTracks] = await Promise.all([
+  // Step 1: Fetch artist data, top tracks, and Bandsintown shows in parallel
+  const [jambaseArtist, topTracks, upcomingShows] = await Promise.all([
     searchArtist(artistName).catch(() => null),
     getArtistTopTracks(artistName, 10),
+    getBandsintownShows(artistName, 10).catch(() => []),
   ]);
 
   if (topTracks.length > 0) sources.push("musixmatch");
+  if (upcomingShows.length > 0) sources.push("bandsintown");
 
-  // Step 2: Fetch shows and setlists
-  let upcomingShows: any[] = [];
+  // Step 2: Fetch historical setlists from JamBase (for setlist prediction only)
   let recentSetlists: string[][] = [];
 
   if (jambaseArtist?.identifier) {
     sources.push("jambase");
-    [upcomingShows, recentSetlists] = await Promise.all([
-      getUpcomingShows(jambaseArtist.identifier, artistName).catch(() => []),
-      getRecentSetlists(jambaseArtist.identifier, 15).catch(() => []),
-    ]);
+    recentSetlists = await getRecentSetlists(jambaseArtist.identifier, 15).catch(() => []);
   }
 
   // Step 3: Predict setlist
@@ -143,9 +142,11 @@ router.post("/search", async (req, res): Promise<void> => {
     genre: jambaseArtist?.genre?.[0] || null,
     image: jambaseArtist?.image || jambaseArtist?.logo || null,
     nextShow: nextShow ? {
-      date: nextShow.date ? new Date(nextShow.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null,
+      date: nextShow.rawDate
+        ? new Date(nextShow.rawDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+        : nextShow.date ?? null,
       venue: nextShow.venue || null,
-      city: nextShow.city || null,
+      city:  nextShow.city  || null,
     } : null,
   };
 
