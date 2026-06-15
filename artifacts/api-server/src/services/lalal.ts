@@ -7,25 +7,28 @@ export async function getStemUrl(audioUrl: string): Promise<{ vocalUrl: string |
   try {
     // Step 1: Fetch audio binary from URL
     const audioRes = await fetch(audioUrl);
-    if (!audioRes.ok) throw new Error("Could not fetch audio");
+    if (!audioRes.ok) throw new Error(`Could not fetch audio: ${audioRes.status}`);
     const audioBuffer = await audioRes.arrayBuffer();
-    const filename = audioUrl.split("/").pop() || "track.mp3";
+    const filename = audioUrl.split("/").pop()?.split("?")[0] || "track.mp3";
+    console.info(`[lalal] Uploading ${Math.round(audioBuffer.byteLength / 1024)}KB — ${filename}`);
 
-    // Step 2: Upload binary to LALAL.AI (returns source_id)
+    // Step 2: Upload to LALAL.AI
     const uploadRes = await fetch(`${BASE}/upload/`, {
       method: "POST",
       headers: {
         "X-License-Key": KEY,
-        "Content-Disposition": `attachment; filename=${filename}`,
+        "Content-Disposition": `attachment; filename="${filename}"`,
         "Content-Type": "audio/mpeg",
       },
       body: audioBuffer,
     });
     const uploadData = await uploadRes.json() as any;
-    const sourceId = uploadData?.id;
-    if (!sourceId) throw new Error("No source ID returned from LALAL upload");
+    console.info(`[lalal] Upload response:`, JSON.stringify(uploadData).slice(0, 200));
 
-    // Step 3: Request stem separation (vocals stem)
+    const sourceId = uploadData?.id;
+    if (!sourceId) throw new Error(`No source ID from LALAL upload. Response: ${JSON.stringify(uploadData)}`);
+
+    // Step 3: Request stem separation
     const splitRes = await fetch(`${BASE}/split/stem_separator/`, {
       method: "POST",
       headers: {
@@ -35,12 +38,15 @@ export async function getStemUrl(audioUrl: string): Promise<{ vocalUrl: string |
       body: JSON.stringify({ source_id: sourceId, presets: { stem: "vocals" } }),
     });
     const splitData = await splitRes.json() as any;
-    const taskId = splitData?.task_id;
-    if (!taskId) throw new Error("No task ID from LALAL split");
+    console.info(`[lalal] Split response:`, JSON.stringify(splitData).slice(0, 200));
 
-    // Step 4: Poll for result (up to 30s)
-    for (let i = 0; i < 15; i++) {
+    const taskId = splitData?.task_id;
+    if (!taskId) throw new Error(`No task ID from LALAL split. Response: ${JSON.stringify(splitData)}`);
+
+    // Step 4: Poll for result — up to 90s (45 × 2s)
+    for (let i = 0; i < 45; i++) {
       await new Promise(r => setTimeout(r, 2000));
+
       const checkRes = await fetch(`${BASE}/check/`, {
         method: "POST",
         headers: {
@@ -50,20 +56,48 @@ export async function getStemUrl(audioUrl: string): Promise<{ vocalUrl: string |
         body: JSON.stringify({ task_ids: [taskId] }),
       });
       const checkData = await checkRes.json() as any;
-      const task = checkData?.tasks?.[taskId];
-      if (task?.status === "success" || task?.state === "success") {
-        return {
-          vocalUrl: task?.stem?.vocals?.download_url || task?.stem?.vocals?.url || null,
-          instrumentalUrl: task?.stem?.accompaniment?.download_url || task?.stem?.accompaniment?.url || null,
-        };
+
+      // Log the first poll response to see the real shape
+      if (i === 0) {
+        console.info(`[lalal] First check response:`, JSON.stringify(checkData).slice(0, 500));
       }
-      if (task?.status === "error" || task?.state === "error") {
-        throw new Error("LALAL processing failed");
+
+      // Lalal.ai may nest tasks under "tasks" or "result"
+      const task = checkData?.tasks?.[taskId] ?? checkData?.result?.[taskId] ?? checkData?.[taskId];
+      const status = task?.status ?? task?.state;
+
+      if (i % 5 === 0) {
+        console.info(`[lalal] Poll ${i + 1}/45 — status: ${status ?? "unknown"}`);
+      }
+
+      if (status === "success") {
+        // Try every known field path for the URLs
+        const vocalUrl =
+          task?.stem?.vocals?.download_url ??
+          task?.stem?.vocals?.url ??
+          task?.stem?.voice?.download_url ??
+          task?.stem?.voice?.url ??
+          null;
+
+        const instrumentalUrl =
+          task?.stem?.accompaniment?.download_url ??
+          task?.stem?.accompaniment?.url ??
+          task?.stem?.no_voice?.download_url ??
+          task?.stem?.no_voice?.url ??
+          null;
+
+        console.info(`[lalal] Done — vocal: ${vocalUrl ? "found" : "null"}, instrumental: ${instrumentalUrl ? "found" : "null"}`);
+        return { vocalUrl, instrumentalUrl };
+      }
+
+      if (status === "error") {
+        throw new Error(`LALAL processing failed: ${JSON.stringify(task)}`);
       }
     }
-    throw new Error("LALAL timeout after 30s");
+
+    throw new Error("LALAL timeout after 90s");
   } catch (err) {
-    console.error("LALAL error:", err);
+    console.error("[lalal] error:", err);
     return { vocalUrl: null, instrumentalUrl: null };
   }
 }
