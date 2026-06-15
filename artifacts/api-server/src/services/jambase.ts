@@ -61,9 +61,10 @@ export async function getUpcomingShows(artistIdentifier: string, artistName: str
               weekday: "short", month: "short", day: "numeric", year: "numeric",
             })
           : null,
-        venue:   e.location?.name ?? null,
-        city:    e.location?.address?.addressLocality ?? null,
-        country: e.location?.address?.addressCountry?.name ?? null,
+        venue:     e.location?.name ?? null,
+        city:      e.location?.address?.addressLocality ?? null,
+        country:   e.location?.address?.addressCountry?.name ?? null,
+        ticketUrl: e.offers?.[0]?.url ?? e.url ?? null,
       };
     });
   } catch {

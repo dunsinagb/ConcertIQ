@@ -33,8 +33,6 @@ export default function Results() {
   const prepped    = setlist.filter(s => preppedIds.has(s.trackId)).length;
   const mustKnowN  = setlist.filter(s => s.mustKnow).length;
   const avgEnergy  = total ? Math.round(setlist.reduce((s, t) => s + t.energy, 0) / total) : 0;
-  const hasTour    = upcomingShows.length > 0;
-
   const firstShowRaw = upcomingShows[0]?.rawDate ?? artist.nextShow?.rawDate;
   const days = daysUntil(firstShowRaw);
 
@@ -173,12 +171,12 @@ export default function Results() {
       <main className="container mx-auto px-4 py-8 max-w-4xl">
         <Tabs defaultValue="setlist" className="w-full">
           <TabsList
-            className={`w-full grid mb-8 h-11 p-1 rounded-xl ${hasTour ? "grid-cols-4" : "grid-cols-3"}`}
+            className="w-full grid grid-cols-4 mb-8 h-11 p-1 rounded-xl"
             style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
             {[
               { value: "setlist", label: "Setlist" },
               { value: "mood",    label: "Energy Arc" },
-              ...(hasTour ? [{ value: "tour", label: "Tour Dates" }] : []),
+              { value: "tour",    label: "Tour Dates" },
               { value: "intel",   label: "Intelligence" },
             ].map(({ value, label }) => (
               <TabsTrigger key={value} value={value}
@@ -247,55 +245,92 @@ export default function Results() {
           </TabsContent>
 
           {/* ── TOUR DATES TAB ─────────────────────────────── */}
-          {hasTour && (
-            <TabsContent value="tour">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between mb-5">
-                  <h2 className="font-display text-2xl">Upcoming Shows</h2>
+          <TabsContent value="tour">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="font-display text-2xl">Upcoming Shows</h2>
+                {upcomingShows.length > 0 && (
                   <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground px-2 py-1 rounded-md"
                     style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
                     {upcomingShows.length} dates
                   </span>
-                </div>
-                {upcomingShows.map((show, i) => {
-                  const d = daysUntil(show.rawDate);
-                  return (
-                    <div key={i} className="flex items-center gap-4 rounded-xl px-5 py-4 transition-all"
-                      style={{
-                        background: i === 0 ? "rgba(245,166,35,0.06)" : "rgba(255,255,255,0.03)",
-                        border: i === 0 ? "1px solid rgba(245,166,35,0.2)" : "1px solid rgba(255,255,255,0.07)",
-                      }}>
-                      <div className="shrink-0 text-center w-14">
-                        {show.rawDate ? (
-                          <>
-                            <div className="font-display text-2xl leading-none text-white">{new Date(show.rawDate).getDate()}</div>
-                            <div className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground">{new Date(show.rawDate).toLocaleString("en-US", { month: "short" })}</div>
-                          </>
-                        ) : <div className="font-mono text-xs text-muted-foreground">TBD</div>}
-                      </div>
-                      <div className="w-px self-stretch bg-white/[0.07]" />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-display text-lg text-white truncate">{show.venue || "TBA"}</p>
-                        <p className="font-mono text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
-                          <MapPin className="w-2.5 h-2.5" />
-                          {[show.city, (show as any).country].filter(Boolean).join(", ") || "Venue TBA"}
-                        </p>
-                      </div>
-                      {d !== null && (
-                        <div className="shrink-0 text-right">
-                          {d === 0
-                            ? <span className="font-mono text-xs uppercase tracking-wider px-2 py-1 rounded-full" style={{ background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.3)", color: "#22c55e" }}>Tonight</span>
-                            : <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">in {d}d</span>
-                          }
-                          {i === 0 && d > 0 && <p className="font-mono text-[9px] text-primary mt-0.5">← next show</p>}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                )}
               </div>
-            </TabsContent>
-          )}
+
+              {upcomingShows.length > 0 ? upcomingShows.map((show, i) => {
+                const d = daysUntil(show.rawDate);
+                return (
+                  <div key={i} className="flex items-center gap-4 rounded-xl px-5 py-4 transition-all"
+                    style={{
+                      background: i === 0 ? "rgba(245,166,35,0.06)" : "rgba(255,255,255,0.03)",
+                      border: i === 0 ? "1px solid rgba(245,166,35,0.2)" : "1px solid rgba(255,255,255,0.07)",
+                    }}>
+                    <div className="shrink-0 text-center w-14">
+                      {show.rawDate ? (
+                        <>
+                          <div className="font-display text-2xl leading-none text-white">{new Date(show.rawDate).getDate()}</div>
+                          <div className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground">{new Date(show.rawDate).toLocaleString("en-US", { month: "short" })}</div>
+                        </>
+                      ) : <div className="font-mono text-xs text-muted-foreground">TBD</div>}
+                    </div>
+                    <div className="w-px self-stretch bg-white/[0.07]" />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-display text-lg text-white truncate">{show.venue || "TBA"}</p>
+                      <p className="font-mono text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-2.5 h-2.5" />
+                        {[show.city, show.country].filter(Boolean).join(", ") || "Venue TBA"}
+                      </p>
+                    </div>
+                    <div className="shrink-0 flex flex-col items-end gap-1.5">
+                      {d !== null && (
+                        d === 0
+                          ? <span className="font-mono text-xs uppercase tracking-wider px-2 py-1 rounded-full" style={{ background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.3)", color: "#22c55e" }}>Tonight</span>
+                          : <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">in {d}d</span>
+                      )}
+                      {show.ticketUrl ? (
+                        <button
+                          onClick={() => window.open(show.ticketUrl, "_blank", "noopener")}
+                          className="font-mono text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full transition-all hover:opacity-80"
+                          style={{ background: "rgba(245,166,35,0.15)", border: "1px solid rgba(245,166,35,0.35)", color: "#F5A623" }}>
+                          Tickets →
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              }) : (
+                /* Empty state — no shows in database */
+                <div className="rounded-2xl p-8 text-center space-y-5"
+                  style={{ background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(255,255,255,0.1)" }}>
+                  <div className="text-4xl">🎪</div>
+                  <div>
+                    <p className="font-display text-xl text-white mb-1">No Upcoming Shows Found</p>
+                    <p className="font-mono text-[11px] text-muted-foreground leading-relaxed max-w-xs mx-auto">
+                      {artist.name}'s tour dates may sell through exclusive ticketing partners not in our database.
+                      Find tickets directly below.
+                    </p>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2 justify-center pt-2">
+                    {[
+                      { label: "Search on Songkick", url: `https://www.songkick.com/search?query=${encodeURIComponent(artist.name)}&type=artists` },
+                      { label: "Search on Bandsintown", url: `https://www.bandsintown.com/a/${encodeURIComponent(artist.name.toLowerCase().replace(/ /g,"-"))}` },
+                      { label: "Search on Ticketmaster", url: `https://www.ticketmaster.com/search?q=${encodeURIComponent(artist.name)}` },
+                    ].map(({ label, url }) => (
+                      <button key={label}
+                        onClick={() => window.open(url, "_blank", "noopener")}
+                        className="font-mono text-[10px] uppercase tracking-wider px-4 py-2 rounded-xl transition-all hover:opacity-80"
+                        style={{ background: "rgba(245,166,35,0.1)", border: "1px solid rgba(245,166,35,0.25)", color: "#F5A623" }}>
+                        {label} →
+                      </button>
+                    ))}
+                  </div>
+                  <p className="font-mono text-[9px] text-muted-foreground/40 uppercase tracking-widest pt-2">
+                    Live event data via JamBase · 100,000+ artists
+                  </p>
+                </div>
+              )}
+            </div>
+          </TabsContent>
 
           {/* ── INTELLIGENCE TAB ─────────────────────────────── */}
           <TabsContent value="intel">
