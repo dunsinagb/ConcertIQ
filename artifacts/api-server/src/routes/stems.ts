@@ -20,9 +20,11 @@ router.post("/stems", async (req, res): Promise<void> => {
     }
 
     if (!audioUrl) {
-      res.status(422).json({ error: "No preview audio found for this track", vocalUrl: null });
+      console.warn(`[stems] No iTunes preview found for "${artist}" – "${title}"`);
+      res.status(422).json({ error: "No preview audio found for this track", vocalUrl: null, instrumentalUrl: null });
       return;
     }
+    console.info(`[stems] Found preview for "${title}", uploading to LALAL.AI…`);
 
     const { vocalUrl, instrumentalUrl } = await getStemUrl(audioUrl);
     res.json({ vocalUrl, instrumentalUrl });
