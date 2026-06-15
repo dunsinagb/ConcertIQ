@@ -1,18 +1,30 @@
 import { Router, type IRouter } from "express";
 import { getStemUrl } from "../services/lalal.js";
+import { getItunesPreviewUrl } from "../services/itunes.js";
 
 const router: IRouter = Router();
 
 router.post("/stems", async (req, res): Promise<void> => {
-  const { trackPreviewUrl } = req.body;
+  const { trackPreviewUrl, artist, title } = req.body;
 
-  if (!trackPreviewUrl) {
-    res.status(400).json({ error: "trackPreviewUrl is required" });
+  if (!trackPreviewUrl && !(artist && title)) {
+    res.status(400).json({ error: "trackPreviewUrl or artist+title is required" });
     return;
   }
 
   try {
-    const { vocalUrl } = await getStemUrl(trackPreviewUrl);
+    // Resolve an audio URL — use provided URL first, otherwise iTunes lookup
+    let audioUrl: string | null = trackPreviewUrl || null;
+    if (!audioUrl && artist && title) {
+      audioUrl = await getItunesPreviewUrl(artist, title);
+    }
+
+    if (!audioUrl) {
+      res.status(422).json({ error: "No preview audio found for this track", vocalUrl: null });
+      return;
+    }
+
+    const { vocalUrl } = await getStemUrl(audioUrl);
     res.json({ vocalUrl });
   } catch {
     res.status(500).json({ error: "Stem unavailable", vocalUrl: null });

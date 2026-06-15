@@ -115,7 +115,9 @@ export const GenerateBriefingResponse = zod.object({
  * @summary Get vocal stem URL for a track
  */
 export const GetStemBody = zod.object({
-  "trackPreviewUrl": zod.string()
+  "trackPreviewUrl": zod.string().nullish(),
+  "artist": zod.string().nullish(),
+  "title": zod.string().nullish()
 })
 
 export const GetStemResponse = zod.object({

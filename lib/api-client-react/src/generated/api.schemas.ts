@@ -93,7 +93,12 @@ export interface BriefingResult {
 }
 
 export interface StemInput {
-  trackPreviewUrl: string;
+  /** @nullable */
+  trackPreviewUrl?: string | null;
+  /** @nullable */
+  artist?: string | null;
+  /** @nullable */
+  title?: string | null;
 }
 
 export interface StemResult {

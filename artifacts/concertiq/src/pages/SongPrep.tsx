@@ -194,9 +194,7 @@ export default function SongPrep() {
                 nextSong={nextSong?.title}
               />
 
-              {song.trackId && (
-                <StemPlayer previewUrl={song.trackId} />
-              )}
+              <StemPlayer artist={searchResult.artist.name} title={song.title} />
             </div>
           </div>
         </div>

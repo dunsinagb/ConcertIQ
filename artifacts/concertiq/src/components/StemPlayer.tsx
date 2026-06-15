@@ -1,130 +1,172 @@
 import { useState, useRef } from "react";
-import { Music, Play, Square, Loader2 } from "lucide-react";
+import { Music, Play, Square, Loader2, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PartnerBadge } from "./PartnerBadge";
 import { useGetStem } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface StemPlayerProps {
-  previewUrl?: string | null;
+  artist: string;
+  title: string;
 }
 
-export function StemPlayer({ previewUrl }: StemPlayerProps) {
-  const [isPlaying, setIsPlaying] = useState(false);
+export function StemPlayer({ artist, title }: StemPlayerProps) {
+  const [phase, setPhase] = useState<"idle" | "finding" | "separating" | "ready" | "playing">("idle");
   const [vocalUrl, setVocalUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  
   const { toast } = useToast();
-  
   const getStem = useGetStem();
 
-  if (!previewUrl) return null;
-
   const handlePractice = () => {
-    if (vocalUrl) {
-      if (audioRef.current) {
-        audioRef.current.play();
-        setIsPlaying(true);
-      }
+    // Already have the URL — just play
+    if (vocalUrl && audioRef.current) {
+      audioRef.current.play();
+      setPhase("playing");
       return;
     }
 
+    setPhase("finding");
     getStem.mutate(
-      { data: { trackPreviewUrl: previewUrl } },
+      { data: { artist, title } },
       {
         onSuccess: (res) => {
           if (res.vocalUrl) {
             setVocalUrl(res.vocalUrl);
+            setPhase("ready");
             setTimeout(() => {
               if (audioRef.current) {
                 audioRef.current.play();
-                setIsPlaying(true);
+                setPhase("playing");
               }
-            }, 100);
+            }, 150);
           } else {
             toast({
-              title: "Stems Unavailable",
-              description: "Could not separate vocals for this track.",
-              variant: "destructive"
+              title: "No Preview Found",
+              description: "Couldn't find a preview clip for this track to isolate.",
+              variant: "destructive",
             });
+            setPhase("idle");
           }
         },
         onError: () => {
           toast({
-            title: "Stems Failed",
-            description: "Error processing the track.",
-            variant: "destructive"
+            title: "Stem Separation Failed",
+            description: "LALAL.AI couldn't process this track right now.",
+            variant: "destructive",
           });
-        }
+          setPhase("idle");
+        },
       }
     );
+
+    // Show "separating" message after 3s (iTunes lookup is fast, LALAL takes ~20-30s)
+    setTimeout(() => {
+      setPhase(p => p === "finding" ? "separating" : p);
+    }, 3000);
   };
 
   const handleStop = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-    }
-    setIsPlaying(false);
+    audioRef.current?.pause();
+    if (audioRef.current) audioRef.current.currentTime = 0;
+    setPhase("ready");
   };
 
+  const isProcessing = phase === "finding" || phase === "separating";
+
   return (
-    <div className="bg-card border border-border rounded-lg p-6 relative overflow-hidden group">
-      <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div>
-          <h3 className="font-display text-xl flex items-center gap-2">
-            <Music className="w-5 h-5 text-primary" />
-            Vocal Isolation
-          </h3>
-          <p className="text-sm text-muted-foreground mt-1">Extract vocals for isolated practice</p>
-        </div>
-        
-        <PartnerBadge partner="LALAL" />
+    <div className="relative rounded-2xl p-5 overflow-hidden"
+      style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+
+      {/* Decorative mic watermark */}
+      <div className="absolute -bottom-4 -right-4 opacity-[0.04] pointer-events-none">
+        <Mic className="w-28 h-28" />
       </div>
 
-      {vocalUrl && (
-        <audio 
-          ref={audioRef} 
-          src={vocalUrl}
-          onEnded={() => setIsPlaying(false)} 
-          className="hidden" 
-        />
-      )}
-
-      {!isPlaying ? (
-        <Button 
-          onClick={handlePractice} 
-          className="w-full sm:w-auto"
-          disabled={getStem.isPending}
-        >
-          {getStem.isPending ? (
-            <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Isolating Vocals...
-            </>
-          ) : (
-            <>
-              <Play className="w-4 h-4 mr-2" />
-              Practice Vocals
-            </>
-          )}
-        </Button>
-      ) : (
-        <div className="bg-primary/10 border border-primary/20 rounded p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3 text-primary">
-            <div className="flex gap-1 items-center h-4">
-              <div className="w-1 bg-primary h-full animate-pulse" />
-              <div className="w-1 bg-primary h-1/2 animate-pulse" style={{ animationDelay: '0.2s' }}/>
-              <div className="w-1 bg-primary h-3/4 animate-pulse" style={{ animationDelay: '0.4s' }}/>
-            </div>
-            <span className="font-mono text-sm uppercase">Playing Isolated Vocals...</span>
+      <div className="relative">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="font-display text-xl flex items-center gap-2">
+              <Music className="w-4 h-4 text-primary" />
+              Vocal Isolation
+            </h3>
+            <p className="text-xs text-muted-foreground font-mono mt-0.5">Practice along — no music, just voice</p>
           </div>
-          <Button size="sm" variant="destructive" onClick={handleStop}>
-            <Square className="w-3 h-3 mr-2" fill="currentColor" />
-            Stop
-          </Button>
+          <PartnerBadge partner="LALAL" />
         </div>
-      )}
+
+        {vocalUrl && (
+          <audio ref={audioRef} src={vocalUrl} onEnded={() => setPhase("ready")} className="hidden" />
+        )}
+
+        {/* Idle */}
+        {phase === "idle" && (
+          <Button onClick={handlePractice} size="sm" className="w-full font-mono uppercase tracking-wider text-xs">
+            <Play className="w-3.5 h-3.5 mr-2" />
+            Isolate Vocals
+          </Button>
+        )}
+
+        {/* Finding preview */}
+        {phase === "finding" && (
+          <div className="rounded-xl px-4 py-3 flex items-center gap-3"
+            style={{ background: "rgba(139,92,246,0.08)", border: "1px solid rgba(139,92,246,0.2)" }}>
+            <Loader2 className="w-4 h-4 text-purple-400 animate-spin shrink-0" />
+            <div>
+              <p className="font-mono text-xs text-purple-300 uppercase tracking-wider">Finding preview…</p>
+              <p className="font-mono text-[10px] text-muted-foreground mt-0.5">Locating 30s audio clip</p>
+            </div>
+          </div>
+        )}
+
+        {/* Separating stems */}
+        {phase === "separating" && (
+          <div className="rounded-xl px-4 py-3 flex items-center gap-3"
+            style={{ background: "rgba(245,166,35,0.08)", border: "1px solid rgba(245,166,35,0.2)" }}>
+            <Loader2 className="w-4 h-4 text-primary animate-spin shrink-0" />
+            <div>
+              <p className="font-mono text-xs text-primary uppercase tracking-wider">Separating stems…</p>
+              <p className="font-mono text-[10px] text-muted-foreground mt-0.5">LALAL.AI is isolating the vocal — ~20s</p>
+            </div>
+          </div>
+        )}
+
+        {/* Ready (play again) */}
+        {phase === "ready" && (
+          <Button onClick={handlePractice} size="sm" className="w-full font-mono uppercase tracking-wider text-xs"
+            style={{ background: "rgba(30,215,96,0.15)", border: "1px solid rgba(30,215,96,0.3)", color: "#1ED760" }}>
+            <Play className="w-3.5 h-3.5 mr-2" />
+            Play Isolated Vocals
+          </Button>
+        )}
+
+        {/* Playing */}
+        {phase === "playing" && (
+          <div className="rounded-xl px-4 py-3 flex items-center justify-between"
+            style={{ background: "rgba(30,215,96,0.08)", border: "1px solid rgba(30,215,96,0.25)" }}>
+            <div className="flex items-center gap-3">
+              <div className="flex gap-0.5 items-end h-4">
+                {[1, 0.55, 0.85, 0.4, 0.7, 0.9, 0.5].map((h, i) => (
+                  <div key={i} className="w-0.5 rounded-full"
+                    style={{
+                      height: `${h * 16}px`,
+                      background: "#1ED760",
+                      animation: `waveform ${0.4 + i * 0.1}s ease-in-out infinite alternate`,
+                    }} />
+                ))}
+              </div>
+              <span className="font-mono text-xs uppercase tracking-wider" style={{ color: "#1ED760" }}>
+                Vocals Only
+              </span>
+            </div>
+            <button onClick={handleStop}
+              className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-red-400 hover:text-red-300 transition-colors px-2 py-1 rounded"
+              style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)" }}>
+              <Square className="w-2.5 h-2.5" fill="currentColor" />
+              Stop
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

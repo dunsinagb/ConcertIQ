@@ -337,11 +337,13 @@ components:
 
     StemInput:
       type: object
-      required:
-        - trackPreviewUrl
       properties:
         trackPreviewUrl:
-          type: string
+          type: ["string", "null"]
+        artist:
+          type: ["string", "null"]
+        title:
+          type: ["string", "null"]
 
     StemResult:
       type: object
