@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
-import { Search, Loader2, ArrowRight } from "lucide-react";
+import { Search, Loader2, ArrowRight, Zap } from "lucide-react";
 import { useSearchArtist } from "@workspace/api-client-react";
 import { useSearchContext } from "@/context/SearchContext";
 import { useToast } from "@/hooks/use-toast";
@@ -21,18 +21,33 @@ const LINEUP = [
 
 const TICKER = "PREDICT YOUR SETLIST · SYNC YOUR LYRICS · MAP THE ENERGY · OWN THE NIGHT · KNOW EVERY WORD · FEEL THE ARC · SUPERFAN MODE · ";
 
+interface Challenge {
+  artist: string;
+  weekLabel: string;
+  daysLeft: number;
+}
+
 export default function Home() {
   const [artist, setArtist] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showDrop, setShowDrop] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [fetching, setFetching] = useState(false);
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [, setLocation] = useLocation();
   const { setSearchResult } = useSearchContext();
   const searchArtist = useSearchArtist();
   const { toast } = useToast();
   const containerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Fetch weekly challenge
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}api/challenge`)
+      .then(r => r.json())
+      .then((data: Challenge) => setChallenge(data))
+      .catch(() => {});
+  }, []);
 
   const fetchSuggestions = useCallback(async (q: string) => {
     if (q.length < 2) { setSuggestions([]); setShowDrop(false); return; }
@@ -85,6 +100,12 @@ export default function Home() {
     );
   };
 
+  const handleChallengeClick = () => {
+    if (!challenge) return;
+    setArtist(challenge.artist);
+    setShowDrop(false);
+  };
+
   if (searchArtist.isPending) return (
     <div className="min-h-screen bg-background flex items-center justify-center">
       <LoadingSequence />
@@ -96,7 +117,6 @@ export default function Home() {
 
       {/* === SPOTLIGHT BEAMS === */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {/* Left beam */}
         <div className="spotlight-1 absolute"
           style={{
             left: "15%", top: "-10%",
@@ -121,7 +141,6 @@ export default function Home() {
             transformOrigin: "top center",
             clipPath: "polygon(30% 0%, 70% 0%, 100% 100%, 0% 100%)",
           }} />
-        {/* Stage floor glow */}
         <div className="absolute bottom-0 left-0 right-0 h-48"
           style={{ background: "linear-gradient(0deg, rgba(245,166,35,0.04) 0%, transparent 100%)" }} />
       </div>
@@ -159,7 +178,7 @@ export default function Home() {
         </div>
 
         {/* === SEARCH BAR === */}
-        <form onSubmit={handleSearch} className="w-full max-w-xl mb-8">
+        <form onSubmit={handleSearch} className="w-full max-w-xl mb-6">
           <div ref={containerRef} className="relative group">
 
             {/* Glow ring */}
@@ -220,6 +239,50 @@ export default function Home() {
           </div>
         </form>
 
+        {/* === WEEKLY CHALLENGE CARD === */}
+        {challenge && (
+          <div className="w-full max-w-xl mb-6">
+            <div className="rounded-2xl px-5 py-4 flex items-center gap-4 group cursor-pointer transition-all hover:scale-[1.01]"
+              style={{
+                background: "linear-gradient(135deg, rgba(139,92,246,0.08) 0%, rgba(245,166,35,0.06) 100%)",
+                border: "1px solid rgba(139,92,246,0.25)",
+              }}
+              onClick={handleChallengeClick}>
+
+              {/* Left icon */}
+              <div className="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center"
+                style={{ background: "rgba(139,92,246,0.2)", border: "1px solid rgba(139,92,246,0.35)" }}>
+                <Zap className="w-5 h-5" style={{ color: "#8B5CF6" }} />
+              </div>
+
+              {/* Text */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-0.5">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.3em]" style={{ color: "#8B5CF6" }}>
+                    This Week's Challenge
+                  </span>
+                  <span className="font-mono text-[9px] text-muted-foreground/50">·</span>
+                  <span className="font-mono text-[9px] text-muted-foreground/50">
+                    {challenge.daysLeft === 0 ? "Ends tonight" : `${challenge.daysLeft}d left`}
+                  </span>
+                </div>
+                <div className="font-display text-xl text-white truncate">{challenge.artist}</div>
+                <div className="font-mono text-[10px] text-muted-foreground/60 mt-0.5">
+                  Prep this artist · Compete on the leaderboard
+                </div>
+              </div>
+
+              {/* CTA */}
+              <button
+                onClick={e => { e.stopPropagation(); handleChallengeClick(); }}
+                className="shrink-0 font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded-lg transition-all hover:opacity-90"
+                style={{ background: "rgba(139,92,246,0.2)", border: "1px solid rgba(139,92,246,0.4)", color: "#8B5CF6" }}>
+                Try It →
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* === TONIGHT'S LINEUP === */}
         <div className="w-full max-w-xl">
           <div className="flex items-center gap-3 mb-4">
@@ -256,7 +319,6 @@ export default function Home() {
       <div className="relative z-10 border-t border-white/[0.05] overflow-hidden"
         style={{ background: "rgba(245,166,35,0.04)" }}>
         <div className="ticker-inner flex gap-0 py-2.5 font-mono text-[10px] uppercase tracking-[0.25em] text-muted-foreground/40">
-          {/* doubled for seamless loop */}
           {[TICKER, TICKER].map((t, i) => (
             <span key={i} className="whitespace-nowrap px-0">{t}</span>
           ))}

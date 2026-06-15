@@ -5,6 +5,8 @@ import searchRouter from "./search.js";
 import lyricsRouter from "./lyrics.js";
 import briefingRouter from "./briefing.js";
 import stemsRouter from "./stems.js";
+import leaderboardRouter from "./leaderboard.js";
+import challengeRouter from "./challenge.js";
 
 const router: IRouter = Router();
 
@@ -14,5 +16,7 @@ router.use(searchRouter);
 router.use(lyricsRouter);
 router.use(briefingRouter);
 router.use(stemsRouter);
+router.use(leaderboardRouter);
+router.use(challengeRouter);
 
 export default router;

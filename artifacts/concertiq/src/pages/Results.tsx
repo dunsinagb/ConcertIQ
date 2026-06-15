@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, Link } from "wouter";
-import { ArrowLeft, Printer, MapPin, Calendar, Zap, Clock } from "lucide-react";
+import { ArrowLeft, Printer, MapPin, Calendar, Clock } from "lucide-react";
 import { useSearchContext } from "@/context/SearchContext";
 import { usePrep } from "@/context/PrepContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -9,6 +9,8 @@ import { SetlistCard } from "@/components/SetlistCard";
 import { MoodArcChart } from "@/components/MoodArcChart";
 import { PartnerBadge } from "@/components/PartnerBadge";
 import { PrepScoreRing } from "@/components/PrepScoreRing";
+import { ScoreShareCard } from "@/components/ScoreShareCard";
+import { LeaderboardTab } from "@/components/LeaderboardTab";
 
 function daysUntil(raw?: string | null): number | null {
   if (!raw) return null;
@@ -22,6 +24,7 @@ export default function Results() {
   const { searchResult } = useSearchContext();
   const { visitedIds, preppedIds, concertIQ, resetPrep } = usePrep();
   const [, setLocation] = useLocation();
+  const [showShareCard, setShowShareCard] = useState(false);
 
   useEffect(() => { if (!searchResult) setLocation("/"); }, [searchResult, setLocation]);
   if (!searchResult) return null;
@@ -48,6 +51,17 @@ export default function Results() {
   return (
     <div className="min-h-screen bg-background text-foreground pb-24">
 
+      {/* Share card modal */}
+      {showShareCard && (
+        <ScoreShareCard
+          artistName={artist.name}
+          score={score}
+          prepped={prepped}
+          total={total}
+          onClose={() => setShowShareCard(false)}
+        />
+      )}
+
       {/* Sticky nav */}
       <header className="sticky top-0 z-50 backdrop-blur-md border-b border-white/[0.06]"
         style={{ background: "rgba(8,8,16,0.9)" }}>
@@ -68,7 +82,6 @@ export default function Results() {
       <div className="relative overflow-hidden border-b border-white/[0.06]"
         style={{ background: "linear-gradient(135deg, #070710 0%, #0e0a1a 50%, #070b14 100%)" }}>
 
-        {/* Spotlight beams in hero */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           <div className="spotlight-1 absolute w-[300px] h-[200%]"
             style={{
@@ -87,7 +100,6 @@ export default function Results() {
         <div className="relative container mx-auto px-4 py-10 max-w-4xl">
           <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-end">
 
-            {/* Avatar */}
             {artist.image ? (
               <img src={artist.image} alt={artist.name}
                 className="w-24 h-24 rounded-2xl object-cover shrink-0 shadow-xl ring-1 ring-white/10" />
@@ -171,13 +183,14 @@ export default function Results() {
       <main className="container mx-auto px-4 py-8 max-w-4xl">
         <Tabs defaultValue="setlist" className="w-full">
           <TabsList
-            className="w-full grid grid-cols-4 mb-8 h-11 p-1 rounded-xl"
+            className="w-full grid grid-cols-5 mb-8 h-11 p-1 rounded-xl"
             style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
             {[
-              { value: "setlist", label: "Setlist" },
-              { value: "mood",    label: "Energy Arc" },
-              { value: "tour",    label: "Tour Dates" },
-              { value: "intel",   label: "Intelligence" },
+              { value: "setlist",     label: "Setlist"     },
+              { value: "mood",        label: "Energy Arc"  },
+              { value: "tour",        label: "Tour Dates"  },
+              { value: "leaderboard", label: "Leaderboard" },
+              { value: "intel",       label: "Intelligence"},
             ].map(({ value, label }) => (
               <TabsTrigger key={value} value={value}
                 className="font-mono uppercase tracking-wider text-[10px] rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm">
@@ -189,16 +202,16 @@ export default function Results() {
           {/* ── SETLIST TAB ─────────────────────────────── */}
           <TabsContent value="setlist" className="space-y-4">
 
-            {/* Concert IQ Score ring */}
             <PrepScoreRing
               score={score}
               total={total}
               visited={visited}
               prepped={prepped}
               onReset={resetPrep}
+              artistName={artist.name}
+              onShareClick={() => setShowShareCard(true)}
             />
 
-            {/* Must Know banner */}
             {mustKnowN > 0 && (
               <div className="flex items-center gap-3 rounded-xl px-4 py-3"
                 style={{ background: "rgba(245,166,35,0.06)", border: "1px solid rgba(245,166,35,0.15)" }}>
@@ -210,7 +223,6 @@ export default function Results() {
               </div>
             )}
 
-            {/* Song cards */}
             <div className="flex items-center justify-between py-1">
               <h2 className="font-display text-2xl">Predicted Run of Show</h2>
               <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground px-2 py-1 rounded-md"
@@ -225,7 +237,6 @@ export default function Results() {
               ))}
             </div>
 
-            {/* Cheat sheet CTA */}
             <div className="pt-8 flex justify-center border-t border-white/[0.06] mt-8">
               <Link href="/cheat">
                 <Button size="lg" className="font-display tracking-wider text-lg px-10">
@@ -299,7 +310,6 @@ export default function Results() {
                   </div>
                 );
               }) : (
-                /* Empty state — no shows in database */
                 <div className="rounded-2xl p-8 text-center space-y-5"
                   style={{ background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(255,255,255,0.1)" }}>
                   <div className="text-4xl">🎪</div>
@@ -307,14 +317,13 @@ export default function Results() {
                     <p className="font-display text-xl text-white mb-1">No Upcoming Shows Found</p>
                     <p className="font-mono text-[11px] text-muted-foreground leading-relaxed max-w-xs mx-auto">
                       {artist.name}'s tour dates may sell through exclusive ticketing partners not in our database.
-                      Find tickets directly below.
                     </p>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2 justify-center pt-2">
                     {[
-                      { label: "Search on Songkick", url: `https://www.songkick.com/search?query=${encodeURIComponent(artist.name)}&type=artists` },
-                      { label: "Search on Bandsintown", url: `https://www.bandsintown.com/a/${encodeURIComponent(artist.name.toLowerCase().replace(/ /g,"-"))}` },
-                      { label: "Search on Ticketmaster", url: `https://www.ticketmaster.com/search?q=${encodeURIComponent(artist.name)}` },
+                      { label: "Songkick", url: `https://www.songkick.com/search?query=${encodeURIComponent(artist.name)}&type=artists` },
+                      { label: "Bandsintown", url: `https://www.bandsintown.com/a/${encodeURIComponent(artist.name.toLowerCase().replace(/ /g,"-"))}` },
+                      { label: "Ticketmaster", url: `https://www.ticketmaster.com/search?q=${encodeURIComponent(artist.name)}` },
                     ].map(({ label, url }) => (
                       <button key={label}
                         onClick={() => window.open(url, "_blank", "noopener")}
@@ -324,12 +333,14 @@ export default function Results() {
                       </button>
                     ))}
                   </div>
-                  <p className="font-mono text-[9px] text-muted-foreground/40 uppercase tracking-widest pt-2">
-                    Live event data via JamBase · 100,000+ artists
-                  </p>
                 </div>
               )}
             </div>
+          </TabsContent>
+
+          {/* ── LEADERBOARD TAB ─────────────────────────────── */}
+          <TabsContent value="leaderboard">
+            <LeaderboardTab artistName={artist.name} currentScore={score} />
           </TabsContent>
 
           {/* ── INTELLIGENCE TAB ─────────────────────────────── */}
