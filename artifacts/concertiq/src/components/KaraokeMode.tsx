@@ -199,7 +199,7 @@ export function KaraokeMode({ lines, songTitle, artist, title, color, spotifyUrl
 
       {/* Hidden audio element */}
       {instrumentalUrl && (
-        <audio ref={audioRef} src={instrumentalUrl} preload="auto" className="hidden" />
+        <audio ref={audioRef} src={instrumentalUrl} preload="auto" loop className="hidden" />
       )}
 
       {/* Ambient glow */}
@@ -417,42 +417,26 @@ export function KaraokeMode({ lines, songTitle, artist, title, color, spotifyUrl
         {/* Time + Sync nudge */}
         <div className="flex items-center gap-3">
           <span className="font-mono text-lg tabular-nums text-muted-foreground">{mins}:{secs}</span>
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-1">
-              {/* Coarse: ±10s */}
-              <button onClick={() => setSyncOffsetMs(o => o + 10000)}
-                className="px-2 py-1 rounded font-mono text-[9px] uppercase tracking-wider transition-all hover:opacity-80"
-                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" }}>
-                −10s
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setSyncOffsetMs(o => o + 5000)}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
+                style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.55)" }}>
+                ← Lyrics early
               </button>
-              {/* Fine: ±1s */}
-              <button onClick={() => setSyncOffsetMs(o => o + 1000)}
-                className="px-2 py-1 rounded font-mono text-[9px] uppercase tracking-wider transition-all hover:opacity-80"
-                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" }}>
-                −1s
-              </button>
-              <span className="font-mono text-[8px] text-muted-foreground/30 px-0.5">lyrics</span>
-              <button onClick={() => setSyncOffsetMs(o => o - 1000)}
-                className="px-2 py-1 rounded font-mono text-[9px] uppercase tracking-wider transition-all hover:opacity-80"
-                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" }}>
-                +1s
-              </button>
-              <button onClick={() => setSyncOffsetMs(o => o - 10000)}
-                className="px-2 py-1 rounded font-mono text-[9px] uppercase tracking-wider transition-all hover:opacity-80"
-                style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.4)" }}>
-                +10s
+              <button
+                onClick={() => setSyncOffsetMs(o => o - 5000)}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
+                style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.55)" }}>
+                Lyrics late →
               </button>
             </div>
             {syncOffsetMs !== 0 && (
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[8px] text-muted-foreground/30">
-                  offset {syncOffsetMs > 0 ? `-${syncOffsetMs / 1000}s` : `+${Math.abs(syncOffsetMs) / 1000}s`}
-                </span>
-                <button onClick={() => setSyncOffsetMs(0)}
-                  className="font-mono text-[8px] text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors">
-                  reset
-                </button>
-              </div>
+              <button onClick={() => setSyncOffsetMs(0)}
+                className="text-[10px] text-center text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors">
+                Reset sync
+              </button>
             )}
           </div>
         </div>
@@ -480,11 +464,11 @@ export function KaraokeMode({ lines, songTitle, artist, title, color, spotifyUrl
         {/* Keyboard hints */}
         <div className="hidden md:flex flex-col items-end gap-1">
           {[
-            ["SPACE",       "play/pause"],
-            ["← →",        "lyrics ±1s"],
-            ["⇧← ⇧→",     "lyrics ±10s"],
-            ["R",           "reset"],
-            ["ESC",         "exit"],
+            ["SPACE", "play/pause"],
+            ["←",     "lyrics early"],
+            ["→",     "lyrics late"],
+            ["R",     "reset"],
+            ["ESC",   "exit"],
           ].map(([key, desc]) => (
             <div key={key} className="flex items-center gap-2">
               <span className="font-mono text-[8px] px-1.5 py-0.5 rounded"
