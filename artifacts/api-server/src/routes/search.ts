@@ -65,7 +65,7 @@ router.post("/search", async (req, res): Promise<void> => {
   if (jambaseArtist?.identifier) {
     sources.push("jambase");
     [upcomingShows, recentSetlists] = await Promise.all([
-      getUpcomingShows(jambaseArtist.identifier).catch(() => []),
+      getUpcomingShows(jambaseArtist.identifier, artistName).catch(() => []),
       getRecentSetlists(jambaseArtist.identifier, 15).catch(() => []),
     ]);
   }

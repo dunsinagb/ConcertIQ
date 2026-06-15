@@ -1,32 +1,69 @@
-const BASE = "https://www.jambase.com/jb-api/v1";
-const KEY = process.env.JAMBASE_API_KEY;
+const BASE = "https://api.data.jambase.com/v3";
+const KEY  = process.env.JAMBASE_API_KEY;
 
-export async function searchArtist(name: string) {
+function authHeaders() {
+  return {
+    "Authorization": `Bearer ${KEY}`,
+    "Accept": "application/json",
+    "User-Agent": "ConcertIQ/1.0",
+  };
+}
+
+export interface JambaseArtist {
+  identifier: string;
+  name: string;
+  numUpcomingEvents: number;
+}
+
+export async function searchArtist(name: string): Promise<JambaseArtist | null> {
   if (!KEY) return null;
   try {
-    const res = await fetch(`${BASE}/artists?artistName=${encodeURIComponent(name)}&apikey=${KEY}`);
+    const res  = await fetch(`${BASE}/artists?artistName=${encodeURIComponent(name)}`, { headers: authHeaders() });
     const data = await res.json() as any;
-    return data?.artists?.[0] || null;
+    // Prefer exact name match to avoid returning tribute acts
+    const exact = data?.artists?.find(
+      (a: any) => a.name?.toLowerCase() === name.toLowerCase()
+    );
+    const artist = exact ?? data?.artists?.[0] ?? null;
+    if (!artist) return null;
+    return {
+      identifier: artist.identifier,
+      name: artist.name,
+      numUpcomingEvents: artist["x-numUpcomingEvents"] ?? 0,
+    };
   } catch {
     return null;
   }
 }
 
-export async function getUpcomingShows(artistId: string) {
+export async function getUpcomingShows(artistIdentifier: string, artistName: string) {
   if (!KEY) return [];
   try {
-    const res = await fetch(`${BASE}/events?artistId=${artistId}&eventType=concert&isCanceled=false&apikey=${KEY}`);
+    const res  = await fetch(
+      `${BASE}/events?artistName=${encodeURIComponent(artistName)}&perPage=40`,
+      { headers: authHeaders() }
+    );
     const data = await res.json() as any;
-    return (data?.events || []).slice(0, 8).map((e: any) => {
+    const events: any[] = data?.events ?? [];
+
+    // Filter to events where this exact artist identifier is a performer
+    // (prevents tribute bands from appearing when the real artist has no shows)
+    const matching = events.filter((e: any) =>
+      e.performer?.some((p: any) => p.identifier === artistIdentifier)
+    );
+
+    return matching.slice(0, 8).map((e: any) => {
       const rawDate: string | null = e.startDate || null;
       return {
         rawDate,
         date: rawDate
-          ? new Date(rawDate).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+          ? new Date(rawDate).toLocaleDateString("en-US", {
+              weekday: "short", month: "short", day: "numeric", year: "numeric",
+            })
           : null,
-        venue: e.location?.name || e.name || null,
-        city: e.location?.address?.addressLocality || null,
-        country: e.location?.address?.addressCountry || null,
+        venue:   e.location?.name ?? null,
+        city:    e.location?.address?.addressLocality ?? null,
+        country: e.location?.address?.addressCountry?.name ?? null,
       };
     });
   } catch {
@@ -34,17 +71,9 @@ export async function getUpcomingShows(artistId: string) {
   }
 }
 
-export async function getRecentSetlists(artistId: string, limit = 15) {
-  if (!KEY) return [];
-  try {
-    const res = await fetch(`${BASE}/setlists?artistId=${artistId}&limit=${limit}&apikey=${KEY}`);
-    const data = await res.json() as any;
-    return data?.setlists?.map((s: any) =>
-      s.sets?.flatMap((set: any) => set.songs?.map((sg: any) => sg.name) || []) || []
-    ) || [];
-  } catch {
-    return [];
-  }
+// v3 has no /setlists endpoint — setlist prediction falls back to Songstats/Musixmatch top tracks
+export async function getRecentSetlists(_artistId: string, _limit = 15): Promise<string[][]> {
+  return [];
 }
 
 export function predictSetlist(
